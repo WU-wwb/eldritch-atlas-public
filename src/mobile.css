@@ -64,3 +64,93 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   #table .ea-atlas .ea-pin .ea-site :is(.signalPin, .carePin) { min-height: calc(40px * var(--pin-size, 1)); min-width: calc(46px * var(--pin-size, 1)); }
   #dock .choices { -webkit-overflow-scrolling: touch; }
 }
+
+/* 手机横屏（矮视口）：压缩顶栏/底栏，避免宽屏断点把底栏撑到 211px */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root { --top: 46px; --bottom: 96px; }
+  #table #bar {
+    height: var(--top);
+    border-width: 5px 12px;
+    padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+    gap: 8px;
+  }
+  #bar .clock { gap: 8px; }
+  #bar .timer { padding: 0 6px; min-width: 0; font-size: 16px; gap: 6px; }
+  #bar .timer b { font-size: 17px; }
+  #bar .watch { width: 30px; height: 30px; }
+  #bar .watch img { width: 84%; height: 84%; }
+  #bar .doom .relics img { width: 13px; height: 13px; }
+  #bar nav { gap: 3px; }
+  #bar nav .tool { width: 36px; height: 36px; min-width: 36px; }
+  #table #dock {
+    display: flex; align-items: center; gap: 6px;
+    height: var(--bottom);
+    padding: 0 max(6px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left));
+    border-width: 5px 12px;
+  }
+  #table #dock .hero { flex: 0 0 auto; width: 116px; padding: 0; gap: 0; justify-content: center; }
+  #table #dock .hero .name { font-size: 13px; margin-bottom: 2px; }
+  #table #dock .hero .gauge { font-size: 10px; gap: 2px; margin-top: 2px; }
+  #table #dock .hero .gauge .relics { width: 56px; }
+  #table #dock .hero .gauge .relics img { width: 10px; height: 10px; }
+  #table #dock .hero .clue { font-size: 11px; margin-top: 2px; gap: 3px; }
+  #table #dock .pack { flex: 0 0 auto; width: auto; padding: 0 4px; border-inline: 1px solid var(--line); }
+  #table #dock .pack > button { display: none; }
+  #table #dock .pack > div { margin: 0; gap: 3px; }
+  #table #dock .pack .slot { width: 34px; height: 40px; min-width: 30px; padding: 2px; }
+  #table #dock .pack .slot span { display: none; }
+  #table #dock .action { flex: 1; min-width: 0; align-self: center; }
+  #table #dock .where { margin: 0 0 2px; height: 20px; gap: 4px; }
+  #table #dock .where b { font-size: 13px; }
+  #table #dock .where span { display: none; }
+  #table #dock .where .intelLink { min-height: 28px; }
+  #table #dock .where .intelLink img { width: 20px; height: 20px; }
+  #table #dock .choices { height: 52px; gap: 4px; overflow: auto; }
+  #table #dock .choices button:not(.intelBrief) { min-width: 58px; white-space: normal; font-size: 13px; border-inline-width: 8px; }
+  #table #dock .choices .intelBrief { min-height: 0; padding: 0 4px; }
+  #table #dock .choices .intelBrief span { -webkit-line-clamp: 2; font-size: 12px; line-height: 16px; max-height: 32px; }
+  #table #dock .choices .localPreview { font-size: 12px; }
+  #table #dock .localPreview small { max-width: 80px; font-size: 11px; }
+  #table #dock .archive { display: none; }
+  #table #party {
+    left: max(6px, env(safe-area-inset-left));
+    top: calc(var(--top) + 8px);
+    width: 70px; padding: 1px 0; border-width: 8px;
+    max-height: calc(100% - var(--top) - var(--bottom) - 24px);
+  }
+  #party h4 { font-size: 11px; min-height: 20px; }
+  #party h4 em, #party .member p, #party .member small { display: none; }
+  #table #party .member { flex-direction: column; gap: 2px; padding: 3px 0; font-size: 10px; }
+  #table #party .member img { width: 34px; height: 36px; }
+  #table #party .member b { font-size: 11px; }
+  #party .assist { font-size: 10px; height: 28px; min-height: 26px; border-width: 2px 6px; }
+  #table #right,
+  #table #right:not(.folded) {
+    right: max(6px, env(safe-area-inset-right));
+    top: calc(var(--top) + 8px);
+    width: 148px;
+    max-height: calc(100% - var(--top) - var(--bottom) - 24px);
+  }
+  #table #right:not(.folded) h4 { font-size: 12px; justify-content: space-between; }
+  #table #right:not(.folded) .goalbody { display: block; font-size: 11px; line-height: 1.45; padding: 4px 0 2px; }
+  #table #right:not(.folded) .goalbody b { font-size: 14px; margin-bottom: 2px; }
+  #table #right:not(.folded) .goalbody p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  #table #right:not(.folded) .goalbody .art { display: none; }
+  #table #right .feed { margin-top: 4px; }
+  #table #right .feed h4 { min-height: 24px; }
+  #table #right .feed .log { font-size: 11px; padding: 3px 0; }
+  #table #right .feed .log .scene { display: none; }
+  #table #right .feed h4 button { width: 22px; }
+  #table #toast { bottom: calc(var(--bottom) + 12px); }
+}
+
+/* 手机竖屏：压缩底栏高度，把空间还给海图 */
+@media (orientation: portrait) and (max-width: 780px) {
+  :root { --bottom: 184px; }
+  #table #dock { grid-template-rows: 82px 82px; gap: 3px; }
+  #table #dock .choices { height: 48px; }
+  #table #dock .pack .slot { height: 40px; width: 40px; }
+  #table #dock .where { margin: 0; }
+  #table #party { left: max(4px, env(safe-area-inset-left)); width: 60px; }
+  #table #right:not(.folded) { width: 92px; right: max(4px, env(safe-area-inset-right)); }
+}

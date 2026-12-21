@@ -1,0 +1,66 @@
+:root{--gold:#efc17c;--ink:#081820;--line:#92764b88;--paper:#eee1c8;--fade:#abc0bc;--panel:linear-gradient(115deg,#152c32f7,#0a1a21fa);--top:72px;--bottom:148px;font:14px "PingFang SC","Microsoft Yahei",sans-serif;color:var(--paper);background:var(--ink)}
+*{box-sizing:border-box}
+body,p,h4{margin:0}body{overflow:hidden}button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}button:disabled{opacity:.44;cursor:not-allowed}button:enabled:hover{color:#ffe3a6;filter:brightness(1.21)}button:enabled:active{transform:translateY(1px)}svg{flex:none;vertical-align:middle}em,small{font-style:normal;font-size:12px;color:var(--fade)}
+#table{height:100dvh;position:relative;overflow:hidden}#atlas{position:absolute;inset:var(--top) 0 var(--bottom)}
+#bar,#dock{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,#07161c,#152c31 52%,#08171e);box-shadow:0 0 20px #030f13aa;gap:16px;padding:0 24px}
+#bar{top:0;height:var(--top);border-bottom:1px solid #b18d56}
+.brand,.clock,.timer,nav,.where,.choices,.gauge,.clue,.entry,.row,.ticks,.busy,.detail{display:flex;align-items:center;gap:10px}
+.brand,.name,h2,h3,.goalbody b{font: bold 24px "Songti SC",STSong,serif;color:var(--gold);letter-spacing:3px}
+.brand small{display:block;font:10px Georgia;letter-spacing:2.1px;color:#c4a674}
+.clock{gap:24px}.clock b,.timer{font: bold 24px Georgia;color:#ffe6bd;font-variant-numeric:tabular-nums}
+.timer{border-inline:1px solid var(--line);padding:0 24px}
+.clock strong{font-weight:500;letter-spacing:2px;color:#89d7c8}
+.doom{color:#f29b89;font-size:12px;text-align:left}.doom b{float:right}
+.ticks,.gauge>div{display:flex;gap:3px;margin-top:5px}.ticks i,.gauge i{height:8px;width:10px;background:#425051;transform:skew(-12deg)}.ticks .lit,.hp .lit{background:#dc7763}.san .lit{background:#65baca}
+nav{color:var(--gold)}.only{width:32px;height:32px}.only span{display:none}.online,dialog button,.command,.slot,input{padding:9px 14px;border:1px solid var(--line);background:linear-gradient(#253f43,#12252b);border-radius:4px;color:#eed6ad}
+.frame,dialog{background:var(--panel);border:1px solid #987c4e;border-radius:5px;box-shadow:0 5px 20px #00101780,inset 0 0 0 3px #07161a,inset 0 0 0 4px #b4925429;padding:6px 14px 12px}
+aside{position:absolute;top:calc(var(--top) + 18px);max-height:calc(100% - var(--top) - var(--bottom) - 35px);overflow:auto;scrollbar-width:none}
+#party{left:18px;width:173px}#right{right:18px;width:238px}
+h4{display:flex;align-items:center;gap:8px;min-height:40px;color:var(--gold);letter-spacing:1px;border-bottom:1px solid var(--line);font-weight:500}
+h4 em,h4 button,.where small,.entry small{margin-left:auto}h4 button{font-size:12px;color:#c3cbc2}
+.member{justify-content:start;width:100%;text-align:left;padding-top:12px;gap:10px}
+.member img{width:44px;height:46px;object-fit:cover;border:1px solid #8f805f;border-radius:3px}
+.self img{border-color:var(--gold)}.member small{margin-left:6px;color:#76c4b5}.member p{color:var(--fade);font-size:12px;margin-top:5px}.member p svg{margin-right:4px}
+.goalbody{display:block;text-align:left;padding:11px 0 2px;line-height:1.7;color:#d5ddd4;font-size:13px;width:100%}.goalbody b{display:block;color:#fff0cd;font-size:18px;letter-spacing:1px;margin-bottom:6px}.feed{margin-top:12px}
+.log{display:flex;gap:8px;line-height:1.55;font-size:13px;padding:9px 0 4px;color:#d8ded4}
+.log small{color:#c1a478;font:13px Georgia;margin-top:3px}.danger,.red,#error{color:#ff9980}.success{color:#87d4b7}.reveal{color:var(--gold)}
+#dock{bottom:0;height:var(--bottom);border-top:1px solid #c6a361;gap:1.6vw}
+.hero{gap:16px;text-align:left}.portrait{width:clamp(76px,7.5vw,116px);height:115px;border:1px solid #c59d5e;padding:3px;box-shadow:0 0 0 3px #92764b44;border-radius:45% 45% 5px 5px;overflow:hidden}
+.portrait img{height:100%;width:100%;border-radius:inherit;object-fit:cover}.name{font-size:20px;margin-bottom:6px}
+.gauge,.clue{font-size:12px;gap:6px;margin-top:6px}.hp svg{color:#ec8471}.san svg{color:#7ccddd}.clue,.where,.pack button{color:var(--gold)}
+.gauge>div{width:83px;gap:2px;margin:0}.gauge i{flex:1;height:7px}
+.pack{border-inline:1px solid var(--line);padding-inline:1.6vw}.pack>div{display:flex;gap:7px;margin-top:12px}
+.slot,.command{flex-direction:column;min-width:48px;height:66px;padding:5px 10px;box-shadow:inset 0 0 0 3px #03171a4d}
+.slot{font-size:11px;padding:5px;width:54px}.slot span{color:#d5d9ce}
+.action{flex:1;min-width:0}.where{margin-bottom:12px;gap:8px}.where b{font-size:18px}.where span,.choices p{font-size:12px;color:var(--fade)}
+.where small{color:#85d8c8}.choices{height:66px;gap:7px}.choices .command{flex:1;max-width:138px;padding:4px;line-height:1.15}
+.prime,.on{color:#241b11!important;background:linear-gradient(#ffdfa1,#d5a35f);border:1px solid #f7dca7;box-shadow:inset 0 0 0 3px #e5b671,inset 0 0 0 4px #72562b88}
+.finish{height:96px;width:9vw;color:var(--gold);border-color:#c49a58;font-weight:bold;background-color:#312919}.finish:not(.on){background:linear-gradient(135deg,#3f3628,#27271e)}
+.assist{height:36px;width:100%;flex-direction:row;font-size:12px}
+.feed h4 button:last-child{margin-left:0;width:18px}
+.folded .log,.folded .goalbody{display:none}
+.folded .feed h4 button:last-child{transform:rotate(180deg)}
+#party h4 button{gap:3px}
+#party h4 button svg{width:14px}
+@media(max-width:1100px){#party h4{font-size:12px;gap:3px}#party h4 button svg{display:none}}
+#toast{position:absolute;pointer-events:none;left:50%;bottom:calc(var(--bottom) + 60px);transform:translate(-50%,10px);padding:12px 24px;color:#ffde9f;background:#081b22ee;opacity:0;transition:.25s;border:1px solid var(--line)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+dialog{width:min(540px,94vw);max-height:86vh;color:var(--paper);padding:24px;background:linear-gradient(120deg,#1b363a,#08161c);scrollbar-color:#796443 #16292c}
+dialog::backdrop{background:#010a10a6;backdrop-filter:blur(3px)}
+dialog[open]{animation:enter .24s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}}
+.cross{position:absolute;top:12px;right:12px;padding:0;border:none;background:none}
+h2{margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+h3{font-size:17px;margin:15px 0 6px;letter-spacing:1px}
+dialog p{line-height:1.75;margin:8px 0;color:#c6d5ce}
+dialog button{margin:5px 5px 5px 0}.inner>.only span{display:none}
+.entry{padding:12px 0;border-bottom:1px solid var(--line)}.entry button{margin-left:auto}.entry p{font-size:13px;margin:3px 0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr)}.grid button{flex-direction:column;padding:6px}.grid img{width:100%}.chosen{outline:2px solid var(--gold)}
+.detail img{width:36%;border:1px solid var(--gold)}label{display:inline-block;margin:8px}input{max-width:100%}.art{aspect-ratio:2;background:center/cover;margin-bottom:10px}
+.dice{display:flex;flex-wrap:wrap}.dice i{font:64px/1 sans-serif;color:#adaba4;animation:toss .42s ease-out}.dice .hit{color:var(--gold);text-shadow:0 0 10px #ffca7466}
+@keyframes toss{from{transform:translateY(-15px) rotate(-130deg)}}
+@media(max-width:1100px){#bar,#dock{padding:0 12px;gap:10px}.clock,nav{gap:8px}.timer{padding:0 10px}.pack{padding:0 10px}.hero{gap:8px}.brand svg{width:37px}.slot{width:46px;min-width:42px}#party{left:8px;width:150px}#right{right:8px;width:203px}.frame{padding-inline:10px}.member{gap:6px}.choices{font-size:12px}}
+@media(max-width:920px){.brand small,.brand svg,.portrait,.gauge span,.slot span,.round em,.pack em,.pack button>svg:last-child{display:none}.brand{font-size:18px}.pack>div{gap:2px}.slot{min-width:30px;width:34px}.timer,.clock b{font-size:18px}.ticks i{width:6px}.where{gap:4px}.where b{font-size:14px}.finish{min-width:60px}.choices{gap:4px}.choices .command{min-width:34px}.frame{font-size:12px}#right{width:173px}}
+@media(max-height:675px){:root{--top:55px;--bottom:115px}.portrait{height:92px}.brand svg{height:42px}.frame h4{min-height:30px}.goalbody,.log{font-size:12px}.goalbody .art{display:none}.where,.name{margin-bottom:4px}.pack>div{margin-top:5px}.member{padding-top:6px}}
+#requests{position:fixed;z-index:40;top:12%;left:50%;transform:translateX(-50%);display:grid;gap:4px;max-width:90vw}
+#requests button.assist{width:auto;min-width:280px;padding:8px 18px;background:#132535;color:#ffe4a5;border:1px solid #caab65;box-shadow:0 4px 14px #0009;white-space:nowrap}

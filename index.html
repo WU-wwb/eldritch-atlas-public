@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="screen-orientation" content="landscape">
+  <meta name="x5-orientation" content="landscape">
+  <meta name="full-screen" content="yes">
+  <meta name="x5-fullscreen" content="true">
+  <meta name="theme-color" content="#101326">
+  <meta name="color-scheme" content="dark">
+  <title>诡秘航图 · 全球神话调查</title>
+  <meta name="description" content="《诡秘航图》是一款 2–6 人合作或单人练习的克苏鲁风格实时策略调查游戏：在 1920 年代全球海图上分头取证、抵抗末日危机，揭开三桩神话案件。">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="诡秘航图">
+  <meta property="og:title" content="诡秘航图 · 全球神话调查">
+  <meta property="og:description" content="2–6 人合作或单人练习的实时策略调查游戏：分头取证、抵抗末日危机，揭开三桩神话案件。">
+  <meta property="og:image" content="./og-cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="诡秘航图 · 全球神话调查">
+  <meta name="twitter:description" content="2–6 人合作或单人练习的实时策略调查游戏：分头取证、抵抗末日危机，揭开三桩神话案件。">
+  <meta name="twitter:image" content="./og-cover.jpg">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="stylesheet" href="./fonts/faces.css">
+</head>
+<body>
+<main id="table">
+ <div id="atlas"></div>
+ <header id="bar"></header>
+ <aside id="party" class="frame"></aside>
+ <aside id="right"></aside>
+ <section id="dock"></section>
+ <div id="toast" role="status"></div>
+</main>
+<dialog id="rotate" aria-label="请横屏游玩"><div><b>请横屏游玩</b><small>本游戏按横屏设计，旋转设备后地图与操作区更完整。</small><button type="button" id="rotateDismiss">仍然继续</button></div></dialog>
+<dialog id="modal"></dialog>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

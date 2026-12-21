@@ -1,0 +1,15 @@
+node_modules/
+/dist/
+.vite/
+coverage/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+/.ohmygame/
+/audio-audition/
+node_modules

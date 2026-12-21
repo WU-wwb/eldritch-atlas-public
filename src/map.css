@@ -1,0 +1,115 @@
+.ea-atlas {
+  overflow:hidden;
+  touch-action:none;
+  user-select:none;
+  cursor:grab;
+  isolation:isolate;
+  background:#112e36;
+  box-shadow:inset 0 0 25px #02091288;
+}
+.ea-atlas:active {cursor:grabbing}
+.ea-atlas canvas,.ea-atlas .ea-tokens,.ea-atlas::after {
+  position:absolute;inset:0;width:100%;height:100%;
+}
+.ea-atlas::after {
+  content:"";pointer-events:none;
+  background:linear-gradient(to bottom,#020c16a6,transparent 11%,transparent 88%,#020c16bb);
+}
+.ea-atlas .ea-pin,.ea-pawn {
+  position:absolute;left:0;top:0;
+  display:flex;align-items:center;justify-content:center;
+  width:44px;height:44px;margin:-22px;
+  padding:0;border:0;background:none;
+  color:#f6dfaa;cursor:pointer;
+  font:600 15px/1.2 "Songti SC","STSong","Noto Serif SC",serif;
+  text-align:center;
+}
+.ea-badge {
+  display:grid;place-items:center;
+  position:absolute;border-radius:50%;width:29px;height:29px;
+  border:2px solid #f3d599;
+  background:radial-gradient(ellipse at 45% 20%,#35515a,#071721 82%);
+  box-shadow:0 0 0 1px #483024,0 2px 0 2px #301f15,0 4px 7px #06111bd9;
+  transition:transform .16s,background .16s;
+}
+.ea-badge svg {display:block;width:17px;height:17px}
+.ea-city,.ea-site {
+  position:absolute;
+  top:calc(50% + 17px);
+  letter-spacing:1px;
+  white-space:nowrap;
+  background:linear-gradient(90deg,transparent,#081620e6 12%,#081620e6 88%,transparent);
+  color:#fff0cd;
+  padding:3px 11px;
+  text-shadow:0 1px 2px #040b14;
+}
+.ea-site {top:calc(50% + 41px);font:600 12px/1.1 sans-serif;letter-spacing:0;color:#fff2ce;background:#176755;border-radius:2px;box-shadow:0 2px 4px #0c111970;padding:3px 5px}
+.ea-site:empty {display:none}
+.ea-atlas .ea-pin.is-hot .ea-badge {background:linear-gradient(#ab4232,#59161c);border-color:#ffc3a4;box-shadow:0 0 0 1px #5e1811,0 3px 0 2px #441118,0 0 19px 7px #d24520a6}
+.ea-atlas .is-hot .ea-site {background:#892c21}
+.ea-atlas .is-goal .ea-city {color:#74fff2}
+.ea-atlas .is-here .ea-badge {color:#291b0d;background:linear-gradient(#fcedab,#d59744);border-color:#ffefc0}
+.ea-atlas .is-picked .ea-city {background:#f3dba3;color:#231911;text-shadow:none;box-shadow:0 1px 4px #0009;padding-inline:8px}
+.ea-atlas .is-picked::before,.ea-atlas .is-goal::before {
+  position:absolute;content:"";pointer-events:none;
+  width:42px;height:42px;border-radius:100%;
+  border:1px solid #ffc968;outline:1px dashed #fff0b2;outline-offset:3px;
+  background:#e6bd5f33;box-shadow:0 0 20px #ffe16480;
+  animation:ea-rotate 21s infinite linear;
+}
+.ea-atlas .is-goal::before {outline-color:#aefde9;border-color:#aefde9}
+.ea-atlas .ea-pin:hover {z-index:3}
+.ea-pin:hover .ea-badge,.ea-pin:focus-visible .ea-badge {transform:scale(1.17);filter:brightness(1.35)}
+.ea-atlas .ea-pawn {
+  pointer-events:none;
+  --tone:#72ded6;
+  z-index:2;
+}
+.ea-pawn.is-me {--tone:#fcd27d}
+.ea-pawn img {
+  position:absolute;
+  bottom:calc(50% + 21px);
+  width:46px;height:60px;
+  object-fit:cover;
+  object-position:center top;
+  background:#13232c;
+  border:2px solid var(--tone);
+  border-radius:50% 50% 3px 3px / 40% 40% 3px 3px;
+  box-shadow:0 0 0 2px #202220,0 3px 12px #000a;
+}
+.ea-pawn::after {
+  position:absolute;bottom:calc(50% + 16px);
+  content:"";width:55px;height:6px;
+  background:linear-gradient(var(--tone),#735236);
+  border:1px solid #171c1c;
+  border-radius:5px;
+  box-shadow:0 2px 2px #000b;
+}
+.ea-zoom {
+  position:absolute;left:50%;bottom:12px;transform:translateX(-50%);
+  z-index:4;display:flex;align-items:center;
+  border:1px solid #c9a06180;background:#081820e8;
+  color:#dbbc86;border-radius:3px;box-shadow:0 2px 5px #0006;
+}
+.ea-zoom button {display:grid;place-items:center;width:34px;height:30px;font:20px/1 Georgia,serif;cursor:pointer;color:inherit}
+.ea-zoom button:hover {color:#fff1c5;background:#a28e5a42}
+.ea-zoom button+button {border-left:1px solid #c9a06165}
+@keyframes ea-rotate {to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce) {
+  .ea-atlas .ea-pin::before {animation:none}
+  .ea-atlas .ea-pawn {transition:none}
+}
+
+/* Between the chart and interactive markers. */
+.ea-atlas .crisisWeather {
+  pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 39%,var(--haze) 80%,#900d22aa 106%);
+  box-shadow:inset 0 0 5vw #b2192770;
+  animation:stormBreath 4s ease-in-out infinite alternate;
+}
+.storm0{--haze:#11497466}
+.storm1{--haze:#bf400e55}
+.storm2{--haze:#7725ae66}
+.ea-atlas .crisisWeather.urgent{animation-duration:1.8s;box-shadow:inset 0 0 8vw #d51b29bb}
+@keyframes stormBreath{from{opacity:.63}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.ea-atlas .crisisWeather{animation:none}}

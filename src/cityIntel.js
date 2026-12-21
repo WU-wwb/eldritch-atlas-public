@@ -1,0 +1,29 @@
+import {actions} from './rules.js'
+import {cities} from './data.js'
+import {preview,durations} from './pace.js'
+
+// Build a read-only arrival preview. Actual commands always come from the live action list.
+export function district(s,i,id,{lead="",details=[],notices=[]}={}){
+ const p=s.players[i],site=s.sites[id]
+ const players=s.players.slice()
+ players[i]={...p,city:id,cool:0,ready:false,hp:Math.max(1,p.hp),san:Math.max(1,p.san),busy:null,roll:null}
+ const list=actions({...s,players},i,id).filter(a=>!['use','assist','aid','ready','betray'].includes(a.cmd.type))
+ const labels=[...details,...list.map(a=>a.label)]
+ const describe=a=>{
+   const type=a.cmd.type,h=['rescue','relay'].includes(type)?0:durations[type]
+   const left=type==='supply'?s.caches.find(c=>c.city===id)?.left:null
+   return '<div class="intelRow"><b>'+a.label+'</b><span>'+(h?preview(s,p,h)+' · ':'')+a.desc+(left!=null?' · 剩余 '+Math.ceil(left)+' 时':'')+(a.disabled?' · '+a.disabled:'')+'</span></div>'
+ }
+ const rows=[...notices,...list.map(describe)]
+ if(site.enemy){
+   const sites={...s.sites,[id]:{...site,enemy:0}}
+   const later=actions({...s,players,sites},i,id).filter(a=>
+     ['relay','task','close','supply','rest','investigate','escort','intercept','summon','pact'].includes(a.cmd.type))
+   if(later.length){
+     labels.push('清敌后可'+later.map(a=>a.label).join('、'))
+     rows.push('<h3>清敌后 · 按当前局势预估</h3>',...later.map(describe))
+   }
+ }
+ const status=p.busy?'前往'+cities[p.busy.to].name+' '+Math.ceil(p.busy.left)+' 时':p.ready?'等待救援':p.cool>0?'行动中 '+Math.ceil(p.cool)+' 时':p.city!==id?'异地':''
+ return {lead,status,summary:[lead,...labels].filter(Boolean).join(' · '),rows:rows.join('')}
+}

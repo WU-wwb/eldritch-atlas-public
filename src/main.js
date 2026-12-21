@@ -65,13 +65,23 @@ async function toggleFullscreen(){
  }
  const el=document.documentElement
  try{
-   if(el.requestFullscreen)await el.requestFullscreen({navigationUI:'hide'})
-   else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()
-   else{toast('当前浏览器不支持全屏，可添加到主屏幕全屏游玩');return}
- }catch{toast('无法进入全屏，可添加到主屏幕全屏游玩');return}
+   if(el.requestFullscreen){
+     try{await el.requestFullscreen({navigationUI:'hide'})}
+     catch{await el.requestFullscreen()}
+   }else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()
+   else return showFullscreenHelp()
+ }catch{return showFullscreenHelp()}
  try{await screen.orientation?.lock?.('landscape')}catch{}
 }
+function showFullscreenHelp(){
+ if(modal.open)return show('fullscreenHelp')
+ error('当前浏览器不支持网页全屏，请使用浏览器菜单或添加到主屏幕')
+}
 document.addEventListener('fullscreenchange',()=>{
+ fullscreenOn=!!currentFullscreen()
+ if(modal.open&&modal.dataset.view)show(modal.dataset.view)
+})
+document.addEventListener('webkitfullscreenchange',()=>{
  fullscreenOn=!!currentFullscreen()
  if(modal.open&&modal.dataset.view)show(modal.dataset.view)
 })
@@ -421,6 +431,9 @@ function show(view){
    const cont=saved?btn('continue','Play','继续调查','prime')+'<small class="saveNote">'+roles[saved.role].name+' · 第 '+saved.state.round+' 轮 · 末日 '+saved.state.doom+(saved.state.awake?' · 觉醒期':'')+'</small>':''
    body='<div class="start">'+(netAvailable?btn('online','Users','联机大厅','prime'):'')+cont+btn('roles','Compass',saved?'新的调查':'单人练习')+'<section class="tools">'+btn('fullscreen','fullscreen',fullscreenOn?'退出全屏':'全屏游玩','only')+btn('help','BookOpen','调查手册')+btn('sound',muted?'VolumeX':'Volume2',muted?'打开声音':'关闭声音')+'</section></div>'
    body+='<div class="titleLegal"><span class="ageBadge">16+</span><button data-ui="legal">健康游戏忠告 · 适龄提示 · 隐私说明</button></div>'
+ }else if(view==='fullscreenHelp'){
+   title='全屏游玩'
+   body='<h3>iPhone / iPad（Safari）</h3><p>浏览器不支持网页按钮全屏。请点底部「分享」图标 →「添加到主屏幕」，再从主屏幕的《诡秘航图》图标打开，即可无地址栏全屏游玩。</p><h3>微信 / QQ 内置浏览器</h3><p>点右上角「···」→「在浏览器中打开」，再按上面的方式添加到主屏幕，体验最稳定。</p><h3>Android Chrome / Edge</h3><p>在标题页或游戏菜单点「全屏游玩」即可自动隐藏地址栏；若仍无效，可用浏览器菜单里的「添加到主屏幕」。</p><p>添加到主屏幕后仍可正常单人游玩，进度保存在本机浏览器中。</p><div class="orders">'+btn('dismiss','Check','知道了','prime')+'</div>'
  }else if(view==='legal'){
    title='健康游戏忠告与适龄提示'
    body='<h3>健康游戏忠告</h3><p>抵制不良游戏，拒绝盗版游戏。<br>注意自我保护，谨防受骗上当。<br>适度游戏益脑，沉迷游戏伤身。<br>合理安排时间，享受健康生活。</p><h3>适龄提示：16 岁以上</h3><p>本作是克苏鲁风格的合作策略调查游戏，含悬疑、神秘学与轻度惊悚文本，不含赌博、血腥或付费抽卡内容，建议 16 岁及以上玩家体验，未成年人请在监护人指导下游玩。</p><h3>隐私说明</h3><p>本游戏不收集、不上传任何个人信息，不含第三方统计、广告或追踪 SDK。音量、乐曲偏好与单人进度仅保存在本机浏览器（localStorage），可在标题页开始新调查或清除浏览器数据时删除。联机版若启用，会通过联机服务传输昵称与房间信息，仅用于对局。</p><div class="orders">'+btn('dismiss','Check','返回标题','prime')+'</div>'

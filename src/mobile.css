@@ -8,6 +8,9 @@ body {
   touch-action: manipulation;
 }
 input, textarea { -webkit-user-select: text; user-select: text; }
+#table { height: 100vh; height: 100dvh; }
+#modal[open] { max-height: 86vh; max-height: 86dvh; }
+#modal[data-page=title][open] { height: 100vh; height: 100dvh; max-height: 100dvh; }
 #table #bar { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
 #table #dock { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
 #table #party { left: max(18px, env(safe-area-inset-left)); }

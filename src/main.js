@@ -55,6 +55,26 @@ function syncRotate(){
 }
 rotate?.addEventListener('cancel',e=>{e.preventDefault();rotateOff=true;syncRotate()})
 rotateQuery.addEventListener?.('change',syncRotate)
+let fullscreenOn=false
+const coarsePointer=typeof matchMedia==='function'?matchMedia('(pointer:coarse)'):{matches:false}
+const currentFullscreen=()=>document.fullscreenElement||document.webkitFullscreenElement||null
+async function toggleFullscreen(){
+ if(currentFullscreen()){
+   try{await (document.exitFullscreen?.()||document.webkitExitFullscreen?.())}catch{}
+   return
+ }
+ const el=document.documentElement
+ try{
+   if(el.requestFullscreen)await el.requestFullscreen({navigationUI:'hide'})
+   else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()
+   else{toast('当前浏览器不支持全屏，可添加到主屏幕全屏游玩');return}
+ }catch{toast('无法进入全屏，可添加到主屏幕全屏游玩');return}
+ try{await screen.orientation?.lock?.('landscape')}catch{}
+}
+document.addEventListener('fullscreenchange',()=>{
+ fullscreenOn=!!currentFullscreen()
+ if(modal.open&&modal.dataset.view)show(modal.dataset.view)
+})
 const invite=document.querySelector('meta[name="atlas-invite"]')?.content
 const openLan=document.querySelector('meta[name="atlas-lan"]')?.content==='open'
 const lanEntry=openLan?location.origin+'/':invite?location.origin+'/?invite='+invite:''
@@ -98,7 +118,7 @@ function meter(value,max,kind){
  return '<div class="relics">'+Array.from({length:max},(_,i)=>'<img alt="" class="'+(i<value?'full':'spent')+'" src="./'+kind+'.webp">').join('')+'</div>'
 }
 function btn(id,icon,title,cls='',tip=title){
- const key=({journal:'journal',leave:'leave',quit:'quit'})[id]||icon
+ const key=({journal:'journal',leave:'leave',quit:'quit',fullscreen:fullscreenOn?'exitFullscreen':'fullscreen'})[id]||icon
  if(cls.includes('only')||['help','menu','sound','journal','history','home','copy','leave','quit'].includes(id)||id==='online'&&online)
    return '<button class="tool '+cls+'" data-ui="'+id+'" data-tip="'+esc(tip)+'" aria-label="'+esc(title)+'">'+symbol(key)+'</button>'
  return '<button class="'+cls+'" data-ui="'+id+'" data-tip="'+esc(tip)+'" aria-label="'+esc(title)+'">'+I(icon)+'<span>'+title+'</span></button>'
@@ -399,7 +419,7 @@ function show(view){
    fixed=true;title='诡秘航图'
    const saved=readSave()
    const cont=saved?btn('continue','Play','继续调查','prime')+'<small class="saveNote">'+roles[saved.role].name+' · 第 '+saved.state.round+' 轮 · 末日 '+saved.state.doom+(saved.state.awake?' · 觉醒期':'')+'</small>':''
-   body='<div class="start">'+(netAvailable?btn('online','Users','联机大厅','prime'):'')+cont+btn('roles','Compass',saved?'新的调查':'单人练习')+'<section class="tools">'+btn('help','BookOpen','调查手册')+btn('sound',muted?'VolumeX':'Volume2',muted?'打开声音':'关闭声音')+'</section></div>'
+   body='<div class="start">'+(netAvailable?btn('online','Users','联机大厅','prime'):'')+cont+btn('roles','Compass',saved?'新的调查':'单人练习')+'<section class="tools">'+btn('fullscreen','fullscreen',fullscreenOn?'退出全屏':'全屏游玩','only')+btn('help','BookOpen','调查手册')+btn('sound',muted?'VolumeX':'Volume2',muted?'打开声音':'关闭声音')+'</section></div>'
    body+='<div class="titleLegal"><span class="ageBadge">16+</span><button data-ui="legal">健康游戏忠告 · 适龄提示 · 隐私说明</button></div>'
  }else if(view==='legal'){
    title='健康游戏忠告与适龄提示'
@@ -550,7 +570,7 @@ function show(view){
  body+='<div class="fieldItems">'+(q.items.map(k=>'<span data-tip="'+items[k].desc+'">'+itemArt(k)+items[k].name+'</span>').join('')||'未携带物品')+'</div>'
  }else if(view==='menu'){
  title=online?'调查设置':'调查暂停 · '+stamp(elapsed)
- body='<p>调查难度 · '+difficulties[s.difficulty??1].name+'</p>'+btn('dismiss','Play','继续调查','prime')+(s.idle.poolCap?btn('auto','Hourglass','自动抵扣余暇 · '+(p.autoSpend?'开':'关')):'')+btn('help','CircleHelp','调查手册')+(online?btn('online','Users','联机房间'):btn('quit','Users','结束练习'))+btn('sound',muted?'VolumeX':'Volume2',muted?'打开声音':'关闭声音')
+ body='<p>调查难度 · '+difficulties[s.difficulty??1].name+'</p>'+btn('dismiss','Play','继续调查','prime')+(s.idle.poolCap?btn('auto','Hourglass','自动抵扣余暇 · '+(p.autoSpend?'开':'关')):'')+btn('help','CircleHelp','调查手册')+btn('fullscreen','fullscreen',fullscreenOn?'退出全屏':'全屏游玩')+(online?btn('online','Users','联机房间'):btn('quit','Users','结束练习'))+btn('sound',muted?'VolumeX':'Volume2',muted?'打开声音':'关闭声音')
  body+=segments('volume','音乐音量',[[0,'关'],[1,'低'],[2,'中'],[3,'高']])+segments('track','探索乐曲',[[17,'空城'],[18,'执念']])
  }else if(view==='betray'){
  title='巡演社的邀约'
@@ -709,15 +729,16 @@ document.addEventListener('click',async e=>{
  }
  if(id.startsWith('assistAt')){selected=id.slice(8);focusCity($('atlas'),selected);screen='care';render();return}
  if(id==='auto'){submit({type:'auto'});return}
- if(id==='continue'){const rec=readSave();if(!rec){clearProgress();toast('存档已失效，请开始新调查');show('title');return}resume(rec);return}
+ if(id==='continue'){const rec=readSave();if(!rec){clearProgress();toast('存档已失效，请开始新调查');show('title');return}if(coarsePointer.matches&&!currentFullscreen())toggleFullscreen();resume(rec);return}
  else if(id==='quit'){clearProgress();solo(role);intro=true;show('title')}
  else if(id==='dismiss'){dismiss();render()}
  else if(id==='fold')$('right').classList.toggle('folded')
  else if(id==='sound'){muted=!muted;render()}
+ else if(id==='fullscreen'){toggleFullscreen();return}
  else if(id==='home'||id.startsWith('goto')){
  dismiss();selected=id==='home'?s.players[me].city:id.slice(4);focusCity($('atlas'),selected);render()
  }else if(id.startsWith('choose')){if(online||started&&!s.end)return;choice=Number(id.slice(6));if(room?.code||room?.me>=0)net.select(choice);show(screen)}
- else if(id==='newgame'&&!online&&(!started||s.end)){clearProgress();solo(choice,settings.practiceSize);started=true;saveNow()}
+ else if(id==='newgame'&&!online&&(!started||s.end)){if(coarsePointer.matches&&!currentFullscreen())toggleFullscreen();clearProgress();solo(choice,settings.practiceSize);started=true;saveNow()}
  else if(id==='traitor'){dismiss();submit({type:'betray'})}
  else if(['create','join','reconnect'].includes(id)){
  const nick=$('nickname').value.trim(),code=$('code').value.trim().toUpperCase(),rival=!!settings.rival,fill=settings.fill

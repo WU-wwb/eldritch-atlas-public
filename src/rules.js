@@ -1,4 +1,9 @@
+import {fieldwork as branches} from './content/fieldwork.js'
+import {threats} from './content/threats.js'
+import investigations from '../design/build/investigations.json' with {type:'json'}
+import seaJobs from '../design/build/seaJobs.json' with {type:'json'}
 import gates from '../design/build/gates.json' with {type:'json'}
+import * as ex from './expedition.js'
 import {durations,hours,reaction,idleRules,durationFor,preview} from './pace.js'
 import { cities, links, roles, arcs, difficulties, difficultyId } from './data.js'
 
@@ -10,8 +15,19 @@ export const items = {
 }
 const skills = ['学识','影响','观察','力量','意志']
 const names = ['船运记录','资金账册','门的符号']
-// Each card carries its own lead. Neither terrain nor preview frequency affects the draw.
-const leads=[['cargo','shipping','logbook'],['manifest','account','missing','donor'],['bearing','chart','stone']]
+// Each card carries its own lead. Only draw location-specific cards at eligible sites.
+const inquiries=Object.fromEntries(investigations.map(c=>[c.id,c]))
+const leads=[0,1,2].map(arc=>investigations.filter(c=>c.arc===arc).map(c=>c.id))
+const localLeads=(arc,city)=>leads[arc].filter(id=>!inquiries[id].port||cities[city].type===0)
+function makeLead(arc,card,key){
+ return {arc,card,need:inquiries[card].fixed?1:mix(key+1)%2+1}
+}
+function findings(p,card){
+ const {loss,amount}=inquiries[card]
+ const clues=p.role===1?2:1
+ const penalty=loss==='delay'?'多耗 '+amount+' 小时':loss==='hp'?'体力 −'+(-amount):loss==='san'?'理智 −'+(-amount):'无额外损失'
+ return {clues,loss,amount,penalty,reward:'核实证物，线索 +'+clues}
+}
 const cacheLead={pass:0,crate:1,sick:2}
 function mix(x){
  x=Math.imul(x^(x>>>16),0x7feb352d)
@@ -28,6 +44,7 @@ function draw(s,stream,pool){
 const highlights=['logbook','donor','stone']
 export const isHighlight=card=>highlights.includes(card)
 const boundary=1e-5
+const RECOVER={self:24,combat:40,severeHeal:1,normalHeal:2}
 
 // Deal before any preview. No gameplay RNG is consumed by reading a city.
 function deal(s){
@@ -37,7 +54,7 @@ function deal(s){
    const key=mix(s.origin^mix(s.round*256+ids.indexOf(city)))
    const arc=s.arc!==null&&mix(key+2)%100<limits.focusChance?s.arc:key%3
    const locals=s.players.filter(p=>(p.busy?.to||p.city)===city)
-   const pool=leads[arc].filter(id=>id!==last[arc])
+   const pool=localLeads(arc,city).filter(id=>id!==last[arc])
    const novel=pool.filter(id=>!locals.some(p=>p.recent?.includes(id)))
    const choices=novel.length?novel:pool
    const min=Math.min(...choices.map(id=>counts[id]||0))
@@ -47,14 +64,15 @@ function deal(s){
      ?special:fresh[mix(key)%fresh.length]
    counts[card]=(counts[card]||0)+1
    last[arc]=card
-   s.sites[city].lead={arc,card,need:mix(key+1)%2+1}
+   s.sites[city].lead=makeLead(arc,card,key)
  }
 }
 function clue(s,city){
  if(s.live&&s.sites[city].lead)return s.sites[city].lead
  const key=mix(s.origin^mix(s.round*256+ids.indexOf(city)))
  const arc=key%3
- return {arc,card:leads[arc][mix(key)%leads[arc].length],need:mix(key+1)%2+1}
+ const pool=localLeads(arc,city)
+  return makeLead(arc,pool[mix(key)%pool.length],key)
 }
 function record(s,city,type,arc,ok,logId=s.serial+1){
  if(s.arc!==null)return
@@ -62,9 +80,9 @@ function record(s,city,type,arc,ok,logId=s.serial+1){
  s.evidence.push({logId,city,round:s.round,arc,ok,type,card:encounter(s,city,type),name:names[arc],points:ok?weight*2:weight})
 }
 const tasks = [
-  [['sf','核验船运',2],['boston','比对档案',0],['sydney','确定航线',4],['hawaii','登陆拉莱耶',4],['hawaii','封印克苏鲁',0]],
+  [['sf','核验船运',2],['boston','比对档案',0],['sydney','守候夜访者',4],['hawaii','登陆拉莱耶',4],['hawaii','封印克苏鲁',0]],
   [['london','追查资金',1],['cairo','鉴定文物',0],['shanghai','追查货物',2],['mumbai','拆除祭坛',4],['mumbai','破坏仪式',0]],
-  [['tokyo','解读符号',0],['cape','辨识征兆',2],['lima','异界侦察',4],['boston','标定入口',0],['london','稳定通道',0],['tokyo','封闭通道',4]]
+  [['tokyo','解读符号',0],['cape','辨识征兆',2],['lima','给绳结做记号',4],['boston','标定入口',0],['london','固定门框',0],['tokyo','收绳闭门',4]]
 ]
 const ids = Object.keys(cities)
 const cityName = id => cities[id].name
@@ -83,7 +101,7 @@ function log(s,text,kind='info'){
 
 const drawCard=(seed,i)=>['pass','crate','sick'][mix(seed^mix(i+9000))%3]
 const starts=['sf','london','shanghai','rio','cape','sydney']
-export function createGame(team,seed,botIndices=[],betrayal=false,live=false,tickDt=0,level=1,idle,modifiedBy=null){
+export function createGame(team,seed,botIndices=[],betrayal=false,live=false,tickDt=0,level=1,mode=0,idle,modifiedBy=null){
   const difficulty=difficultyId(level)
   // Timed worlds advance 80/tickDt ticks per crisis; opening supply windows count from game start.
   const head=tickDt>0?Math.max(0,(80-Math.round(80/tickDt))*tickDt):0
@@ -92,7 +110,7 @@ export function createGame(team,seed,botIndices=[],betrayal=false,live=false,tic
     players:team.map((role,i)=>({
       role,city:starts[i],hp:roles[role].hp,san:roles[role].san,
       autoSpend:true,pool:0,idleFraction:0,background:false,cool:0,ap:2,clues:live?difficulties[difficulty].clues:2,items:live?['ticket']:['medkit','charm','ticket'],busy:null,roll:null,ready:false,
-      bot:botIndices.includes(i),used:[],traitor:false,obligation:false,aid:false
+      bot:botIndices.includes(i),used:[],traitor:false,obligation:false,aid:false,down:null
     })),
     caches:starts.slice(0,team.length).map((city,i)=>({city,left:Math.max(8,64+i*8-head),card:live?drawCard(seed,i):'crate'})),live,serial:0,round:1,time:80,doom:live?initialDoom(team.length,difficulty):10,last:14,arc:null,logs:[],targets:[],end:null,win:false,
     sites:Object.fromEntries(ids.map(id=>[id,{enemy:0,gate:false,checked:0}])),
@@ -100,6 +118,7 @@ export function createGame(team,seed,botIndices=[],betrayal=false,live=false,tic
     reads:{},lastRead:[],dry:0,
     evidence:[],progress:[],tries:[],botTime:3,locked:0,deliveries:0,received:[],shipment:null,seized:0,hereticWin:false
   }
+  if(live)ex.initialize(s,mode)
   if(live)deal(s)
   const free=ids.filter(id=>!s.players.some(p=>p.city===id))
   const take=()=>free.splice(Math.floor(sample(s,0)*free.length),1)[0]
@@ -133,7 +152,7 @@ function taskNeed(s){
 }
 
 function taskPool(s,role,task,p){
-  return Math.max(taskNeed(s),role.stats[task.skill]+(s.tries[task.index]||0))
+  return Math.max(taskNeed(s),role.stats[task.skill]+Math.min(1,ex.bonus(p,task.skill))+(s.tries[task.index]||0))
 }
 
 function isFinal(s){
@@ -152,7 +171,7 @@ export function supplyChance(s){
  const pressure=Object.values(s.sites).reduce((n,v)=>n+Number(!!v.enemy)+Number(!!v.gate),0)
  return Math.max(limits.supplyFloor,100-Math.max(0,pressure-limits.supplySafe)*limits.supplyPenalty)
 }
-export const limits={supplySafe:3,supplyPenalty:8,supplyFloor:20,supplyRetry:32,pairFloor:3,teamFloor:4,fullFloor:5,sealBase:6,sealStep:2,debtCost:2,rushed:100,sealInterval:14,sealBonus:2,debtCap:3,pulse:32,firstPulse:24,warning:16,pulseChance:65,grace:8,resist:8,resistCap:2,focusChance:65,dryLimit:3,ritualCap:2,
+export const limits={supplySafe:3,supplyPenalty:8,supplyFloor:20,supplyRetry:32,pairFloor:3,teamFloor:4,fullFloor:5,seaStep:2,seaExtra:1,sealBase:6,sealStep:2,debtCost:2,rushed:100,sealInterval:14,sealBonus:2,debtCap:3,pulse:32,firstPulse:24,warning:16,pulseChance:65,grace:8,resist:8,resistCap:2,focusChance:65,dryLimit:3,ritualCap:3,warnEasy:32,warnNormal:24,warnNight:16,
  awake:64,easyAwake:112,midDoom:11,goal2:7,goal3:9,goal4:12,goal5:13,goal6:16,
  odd2:1,odd3:3,odd4:3,odd5:4,odd6:4,even2:1,even3:2,even4:3,even5:4,even6:5,nightExtra:1}
 export function initialDoom(n,d){
@@ -167,7 +186,41 @@ const stations=[
  ['london','稳固外门','东京理智冲击']
 ]
 export function goal(s){
+ if(s.live&&s.arc===0)return s.players.length*limits.seaStep+Math.max(0,s.players.length-2)*limits.seaExtra+s.debt
  return baseGoal(s.players.length,s.live?s.difficulty:0)+s.debt+s.ritual
+}
+export function caseLead(s,i){
+ if(!s.live||s.arc===null||s.players[i]?.traitor)return null
+ const {city,label,effect,id,body:story}=branches[s.arc]
+ return {city,label,story,effect,id,open:!s.fieldwork&&!isFinal(s)&&!s.end}
+}
+export const duties={
+ focus:['核对记录','下次检定 +1 骰',[2]],
+ ward:['守望','零成功免扣理智',[3,4]],
+ rally:['传递情报','发起者获得 1 线索',[1]]
+}
+const posts={tokyo:'ward',london:'focus',boston:'rally'}
+const gateDuties={
+ focus:['核对敲击','东京下次闭门多掷 1 颗骰子',[2]],
+ rally:['传送底片','东京收绳时获得 1 条线索',[1]],
+ ward:['固定测绳','本次闭门零成功也不损失理智',[3,4]]
+}
+const dutiesFor=s=>s.arc===2?gateDuties:duties
+export const seaFinal=s=>s.live&&s.arc===0&&isFinal(s)&&!s.end
+export function jobsAt(s,city){
+ return seaFinal(s)?seaJobs.filter(c=>c.city===city&&!((s.awake?['seaAxis','seaSteam']:['seaExit','seaRope']).includes(c.id))):[]
+}
+const gateFinal=s=>s.live&&s.arc===2&&isFinal(s)&&!s.end
+export function postStatus(s,city){
+ if(!gateFinal(s)||!posts[city])return ''
+ const key=posts[city]
+ return gateDuties[key][0]+(s.prepared?.[key]!=null?' ✓':'')
+}
+export function ritualStatus(s){
+ return Object.keys(s.prepared||{}).map(k=>dutiesFor(s)[k][0]).join('、')||'尚未准备'
+}
+export function ritualCity(s){
+ return stations[s.arc][0]
 }
 function relay(s){
  return s.live&&isFinal(s)&&(s.awake?s.waveState==='incoming':!s.supported)?stations[s.arc]:null
@@ -176,7 +229,7 @@ export function supportEvent(s,i){
  const station=relay(s)
  if(!station||s.end||s.players[i]?.traitor)return null
  const [city,action,pressure]=station
- const gain=Math.max(0,Math.min(s.awake?Number(s.resistGain<limits.resistCap):limits.sealBonus,goal(s)-s.seal-1))
+ const gain=s.arc===0?0:Math.max(0,Math.min(s.awake?Number(s.resistGain<limits.resistCap):limits.sealBonus,goal(s)-s.seal-1))
  const card=encounter(s,city,'relay')
  const label=s.awake?'抵抗 · '+action:action
  const duration=s.awake?limits.resist:durations.relay
@@ -210,6 +263,11 @@ function pulse(s,dt){
    s.pulseLeft+=limits.pulse
    if(!hit)continue
    const city=s.targets[0],site=s.sites[city]
+   if(s.arc!==0&&s.fieldwork&&!s.fieldSpent){
+     s.fieldSpent=true
+     dispatch(s,branches[s.arc].label+' · 已抵消本波'+stations[s.arc][2],'success')
+     continue
+   }
    let text
    if(s.arc===0){
      site.enemy=Math.min(3,site.enemy+1)
@@ -234,7 +292,10 @@ export function canSwitch(s,p){
 export function destinations(s,i){
   if(!s.players[i].traitor){
     const event=supportEvent(s,i)
-    return event?[...s.targets,event.city]:s.targets
+    const lead=caseLead(s,i)
+    if(seaFinal(s))return ['hawaii','sydney','sf']
+    if(gateFinal(s))return Object.keys(posts)
+    return event?[...s.targets,event.city]:lead?.open?[...s.targets,lead.city]:s.targets
   }
   if(s.deliveries>=2)return ['mumbai']
   return depots.filter(id=>!s.received.includes(id)&&id!==s.shipment?.from)
@@ -265,6 +326,10 @@ export function objective(s,i){
   const todo=activeTasks(s)
   if(s.live&&isFinal(s)){
     const aux=supportEvent(s,i)
+    if(seaFinal(s))return {title:(s.awake?'脱离拉莱耶':'牵回石门')+' · '+s.seal+'/'+goal(s),
+      text:'檀香山远征船、悉尼、旧金山可同时行动。'+(s.sites.hawaii.enemy?'最后一点须先清除檀香山守敌。':pressureText(s))}
+    if(gateFinal(s))return {title:'东京收绳闭门 · '+s.seal+'/'+goal(s),
+      text:(s.sites.tokyo.enemy?'东京先清敌':s.lockUntil>s.tick?hours(s.lockUntil-s.tick)+'后可收绳':'东京可收绳')+' · 伦敦'+postStatus(s,'london')+' · 波士顿'+postStatus(s,'boston')+(aux?' · 伦敦'+aux.label:'')}
     return {title:todo[0].label+' · '+s.seal+'/'+goal(s),
       text:cityName(todo[0].city)+(s.sites[todo[0].city].enemy?' · 先清敌':s.lockUntil>s.tick+1e-6?' · '+hours(s.lockUntil-s.tick)+'后可发起':' · 可发起')+'。'+pressureText(s)+(aux?' · '+cityName(aux.city)+(aux.gain?' +'+aux.gain:''):'')+
         (s.players.some(p=>p.traitor)?' 祭品 '+s.deliveries+'/2':'')}
@@ -272,6 +337,7 @@ export function objective(s,i){
   return {
     title:arcs[s.arc].name+' '+s.progress.length+'/'+tasks[s.arc].length,
     text:todo.map(t=>cityName(t.city)+' · '+t.label).join('，')+
+      (caseLead(s,i)?.open?'。可选 · '+cityName(branches[s.arc].city)+branches[s.arc].label:'')+
       (isFinal(s)?'。终局需 '+taskNeed(s)+' 成功，同城可协查。':'')+
       (s.players.some(p=>p.traitor)?(s.deliveries===2?'。祭品已齐，抢先破坏仪式！':'。教团送达 '+s.deliveries+'/2'):'')
   }
@@ -330,12 +396,12 @@ export function actions(s,i,selected){
   if(p.busy||p.cool>0&&!r)return list
   if(r){
     const fail=r.dice.some(n=>n<5)
-    const passed=s.live&&hits(r.dice)>=(r.cumulative?goal(s)-s.seal:r.need)
+    const passed=s.live&&hits(r.dice)>=(r.cumulative&&!r.seaJob?goal(s)-s.seal:r.need)
     if(!s.live&&!p.bot&&!passed&&fail&&!r.assisted){
       const helper=s.players.findIndex(q=>q.bot&&q.traitor===p.traitor&&alive(q)&&!q.aid&&q.clues>0)
       if(helper>=0)add('requestAid','请'+playerName(s.players[helper])+'支援','人机消耗自己的 1 条线索，重掷首颗失败骰',null,{who:helper})
     }
-    add('reroll','重掷 · −1 线索','重掷最左侧的一颗失败骰',passed?'已通过':!s.live&&r.rerolled?'本次已重掷':!fail?'无失败骰':!p.clues?'线索不足':null)
+    add('reroll','重掷 · 1 线索','重掷全部失败骰 · 每次检定一次',passed?'已通过':r.rerolled?'本次已重掷':!fail?'无失败骰':p.clues<1?'线索不足':null)
     if(p.items.includes('charm'))add('use','使用护符',items.charm.desc,passed?'已通过':!fail?'无失败骰':null,{item:'charm'})
     add('confirm','确认结果',r.desc)
     return list
@@ -347,30 +413,62 @@ export function actions(s,i,selected){
   }
   const cost=(!s.live&&!p.ap?'行动点已用完':null)
   function check(type,label,skill,desc,disabled,extra=0){
-    const bonus=assistance(s,p),dice=role.stats[skill]+extra+bonus
+    const bonus=assistance(s,p)
+    const base=type==='fight'?ex.fightPool(s,p):role.stats[skill]+extra+(s.mode&&['investigate','close'].includes(type)?ex.bonus(p,skill):0)
+    const dice=base+bonus
     add(type,label,skills[skill]+' '+dice+' 骰 · '+desc,cost||disabled)
+    list.at(-1).stat=skills[skill]
     list.at(-1).pool=dice
     list.at(-1).bonus=bonus
     list.at(-1).need=type==='fight'?site.enemy:type==='task'?taskNeed(s):type==='investigate'&&s.live?clue(s,p.city).need:1
   }
   if(selected!==p.city&&ids.includes(selected)){
     const route=path(p.city,selected)
-    const max=(p.role===0?2:1)+(p.items.includes('ticket')?2:0)
+    const baseMax=p.role===0?2:1
+    const freeTicket=s.mode&&ex.level(p,'R2')===2&&p.kit.compass!==s.round
+    const max=baseMax+(p.items.includes('ticket')||freeTicket?2:0)
     const n=Math.min(max,route.length),to=route[n-1]
-    const duration=4*n
-    if(n)add('move','前往'+cityName(to),preview(s,p,duration,true)+(n>(p.role===0?2:1)?' · 消耗联程票':'')+(n<route.length?' · 分段抵达':''),
+    const duration=ex.journey(s,p,to,n)
+    if(n)add('move','前往'+cityName(to),preview(s,p,duration,true)+(n>baseMax?(freeTicket?' · 航海罗盘免联程票':p.items.includes('ticket')?' · 消耗联程票':''):'')+(n<route.length?' · 分段抵达':''),
       cost||(s.time+1e-6<durationFor(s,p,duration,true)?'危机前时间不足':null),{to})
   }
   if(s.live)s.players.forEach((q,who)=>{
-    if(q.city===p.city&&needsCare(p,q))
-      add('rescue',(alive(q)?'照护':'救援')+playerName(q),'耗时 '+preview(s,p,8)+' · 体力 +'+(2)+' 理智 +2，可解除失能',null,{who})
+    if(q.city===p.city&&needsCare(p,q)){
+      const severe=!!q.down?.severe
+      const hpHeal=severe?RECOVER.severeHeal+(ex.level(p,'A2')?1:0):(ex.level(p,'A2')?3:RECOVER.normalHeal)
+      const sanHeal=severe?RECOVER.severeHeal:RECOVER.normalHeal
+      add('rescue',(alive(q)?'照护':'救援')+playerName(q),'耗时 '+preview(s,p,ex.level(p,'A2')===2?6:8)+' · 体力 +'+hpHeal+' 理智 +'+sanHeal+(severe?' · 重伤需救助':'，可解除失能'),null,{who})
+    }
   })
   if(canSwitch(s,p))
     add('betray','加入教团','公开转为敌对阵营，目标改为护送祭品并在孟买完成召唤')
   if(site.enemy){
-    check('fight','迎战敌人',3,'每成功抵 1 点伤害并削减 1 韧性',null,p.role===2?1:0)
+    check('fight',site.wave?'迎击敌群':'迎战敌人',3,'每成功抵 1 点伤害并削减 1 韧性',site.wave&&p.traitor?'敌对阵营':null)
   }else{
-    const task=activeTasks(s).find(t=>t.city===p.city)
+    const task=!seaFinal(s)&&activeTasks(s).find(t=>t.city===p.city)
+    if(!p.traitor)for(const c of jobsAt(s,p.city)){
+      const penalty=c.loss==='delay'?'额外耽搁 2 小时':c.loss==='hp'?'体力 −1':'理智 −1'
+      const blocked=s.seal+s.players.filter(q=>q.roll?.seaJob).length>=goal(s)-1&&s.sites.hawaii.enemy?'最后一点须先清除檀香山守敌':null
+      check('task',c.action,c.skill,'通过推进 1 · 失败'+penalty,blocked,Math.min(1,ex.bonus(p,c.skill)))
+      const a=list.at(-1)
+      a.cmd.item=c.id
+      Object.assign(a,{seaJob:true,cumulative:true,taskIndex:4,need:1,result:{reward:'远征进度 +1',penalty,loss:c.loss,amount:c.amount}})
+    }
+    const lead=caseLead(s,i)
+    if(lead?.open&&lead.city===p.city){
+      add('fieldwork',lead.label,preview(s,p,8)+' · '+lead.effect)
+      list.at(-1).duration=8
+    }
+    if(s.live&&s.arc!==0&&!p.traitor&&isFinal(s)&&(s.arc===2?posts[p.city]:[s.targets[0],ritualCity(s)].includes(p.city))&&!Object.values(s.prepared||{}).includes(i)){
+      for(const [kind,[label,effect,stats]] of Object.entries(dutiesFor(s))){
+        if(s.arc===2&&kind!==posts[p.city])continue
+        if(s.prepared?.[kind]!=null)continue
+        const stat=stats.reduce((a,b)=>role.stats[a]>=role.stats[b]?a:b)
+        const duration=10-role.stats[stat]
+        add(kind,label,skills[stat]+' · '+preview(s,p,duration)+' · '+effect,null,{item:String(s.cycle||0)})
+        list.at(-1).duration=duration
+      }
+    }
     if(!p.traitor&&s.shipment&&!s.shipment.attempted&&[s.shipment.from,'mumbai'].includes(p.city))
       check('intercept','拦截货箱',1,'全队仅有一次机会，成功扣货，失败失去 1 理智并放行')
     if(p.traitor){
@@ -384,18 +482,22 @@ export function actions(s,i,selected){
       const event=supportEvent(s,i)
       add('relay',event.label,preview(s,p,event.duration)+' · '+event.effect)
     }else if(task&&s.live&&isFinal(s)){
-      check('task',task.label,task.skill,'累计 '+s.seal+'/'+goal(s)+' · 每颗成功骰 +1，零成功失去 1 理智',null,taskPool(s,role,task,p)-role.stats[task.skill])
+      check('task',task.label,task.skill,'累计 '+s.seal+'/'+goal(s)+' · '+ritualStatus(s)+' · 每颗成功骰 +1',null,taskPool(s,role,task,p)-role.stats[task.skill]+Number(s.prepared?.focus!=null))
       if(s.lockUntil>s.tick+1e-6){
         list.at(-1).disabled='下次发起还需 '+hours(s.lockUntil-s.tick)
         list.at(-1).label+=' · '+hours(s.lockUntil-s.tick)
       }
+      list.at(-1).taskIndex=task.index
       list.at(-1).cumulative=true
       list.at(-1).need=1
     }else if(task){
       check('task',task.label,task.skill,'需 '+taskNeed(s)+' 成功，失败失去 1 理智',null,taskPool(s,role,task,p)-role.stats[task.skill])
+      list.at(-1).taskIndex=task.index
     }
     if(s.arc===null||s.live&&!task&&!p.traitor){
-      check('investigate','调查',2,'需 '+clue(s,p.city).need+' 成功，获得证物与线索',site.checked===s.round?'当地已调查':p.used.includes('investigate')?'已调查':null)
+      const lead=clue(s,p.city),result=findings(p,lead.card)
+      check('investigate','调查',skills.indexOf(inquiries[lead.card].skill),'需 '+(s.live?lead.need:1)+' 成功 · '+result.reward+' · 失败'+result.penalty,site.checked===s.round?'当地已调查':p.used.includes('investigate')?'已调查':null)
+      list.at(-1).result=result
     }
     if(site.gate&&!p.traitor)check('close','关闭异界之门',0,'阻止此门继续侵蚀末日刻度',null,p.role===4?2:0)
     if(s.betrayal&&s.arc===null&&!p.obligation&&!p.used.includes('pact'))
@@ -426,19 +528,22 @@ function spend(p,item){
 function finish(s,reason,win=false,heretic=false){
   if(s.end)return
   s.end=reason
+  if(win&&s.arc===0&&s.live)for(const p of s.players)p.roll=null
   s.win=win&&!heretic
   s.hereticWin=heretic
   log(s,reason,win||heretic?'success':'danger')
 }
 
-export function encounter(s,city,type){
+export function encounter(s,city,type,item){
   if(type==='relay'&&relay(s)?.[0]===city&&!s.end)return ['seaRelay','cultRelay','gateRelay'][s.arc]
   if(type==='supply'&&s.live)return s.caches.find(c=>c.city===city)?.card
   if(type==='pact')return 'sponsor'
   const arc=['sea','cult','gate'][s.arc]
   if(type==='investigate')return clue(s,city).card
   if(type==='task'){
+    if(seaFinal(s))return jobsAt(s,city).find(c=>c.id===item)?.id
     const t=activeTasks(s).find(t=>t.city===city)
+    if(s.arc===2&&t?.index===4)return 'gateLondon'
     return t&&arc+Math.min(t.index+1,5)
   }
   return {fight:arc?arc+'foe':'fight',close:s.sites[city]?.gateCard||'seal',supply:'crate',rest:'rest',pact:'sponsor',escort:'escort',intercept:'intercept',summon:'summon'}[type]
@@ -459,10 +564,15 @@ export function act(s,i,cmd){
     if(type==='auto'){p.autoSpend=!p.autoSpend;return true}
     if(type==='background'&&typeof cmd.hidden==='boolean'){p.background=cmd.hidden;return true}
   }
+  if(s.mode&&s.players[i]){
+    const p=s.players[i]
+    if(type==='equip')return ex.equip(s,p,cmd,log)
+    if(s.mode>=2&&['guard','build'].includes(type))return ex.defend(s,p,cmd,log)
+  }
   const opt=actions(s,i,to).find(a=>!a.disabled&&a.cmd.type===type&&a.cmd.item===item&&a.cmd.who===who&&a.cmd.to===to)
   if(!opt)return false
   const p=s.players[i], site=s.sites[p.city], name=playerName(p)
-  const card=encounter(s,p.city,type)
+  const card=encounter(s,p.city,type,item)
   if(type==='ready'){p.ready=!p.ready;return true}
   if(type==='requestAid')return act(s,who,{type:'aid',who:i})
   if(type==='confirm'){resolve(s,p);return true}
@@ -478,23 +588,52 @@ export function act(s,i,cmd){
   }
   if(type==='aid'||type==='reroll'){
     const q=type==='aid'?s.players[who]:p
-    if(type==='aid'){p.aid=true;q.roll.assisted=true}else q.roll.rerolled=true
+    if(type==='aid'){p.aid=true;q.roll.assisted=true}
+    else{
+      if(q.roll.rerolled)return false
+      q.roll.rerolled=true
+    }
     p.clues--
     const reason=(p.bot?'人机·':'')+name+(q!==p?'支援'+playerName(q):'重掷')+'（线索 −1）'
-    changeDie(s,q.roll,reason,rand(s,6)+1)
+    if(type==='reroll'){
+      const indices=[]
+      q.roll.dice.forEach((x,idx)=>{
+        if(x>=5)return
+        const to=rand(s,6)+1
+        q.roll.dice[idx]=to;indices.push(idx)
+      })
+      const gained=indices.filter(i=>q.roll.dice[i]>=5).length
+      q.roll.changes.push({indices,text:'线索 −1 · 重掷 '+indices.length+' 颗，其中 '+gained+' 颗成功'})
+    }else changeDie(s,q.roll,reason,rand(s,6)+1)
     return true
   }
   if(type==='betray'){
     p.traitor=true
+    if(p.kit){
+      p.kit.find=null
+      for(const t of Object.values(s.sites))if(t.wave?.guard===i)t.wave.guard=-1
+    }
     dispatch(s,name+'公开加入教团 · 伦敦、上海各有一箱祭品待运往孟买')
     s.logs.at(-1).type="betray"
     return true
   }
   const hp=p.hp,san=p.san
   if(!s.live)p.ap--
-  else p.cool=durationFor(s,p,type==='relay'&&s.awake?limits.resist:durations[type]||0,false,true)
+  else p.cool=durationFor(s,p,opt.duration??(type==='relay'&&s.awake?limits.resist:type==='rescue'&&ex.level(p,'A2')===2?6:durations[type]||0),false,true)
   p.used.push(type)
-  if(type==='relay'){
+  if(type==='fieldwork'){
+    const lead=caseLead(s,i)
+    s.fieldwork=true
+    if(s.arc===1&&s.ritual>0){s.ritual--;s.guardSpent=true}
+    dispatch(s,name+' · '+lead.label+' · '+(s.guardSpent?'已撤销一次献祭，终局目标 −1':lead.effect),'success')
+    Object.assign(s.logs.at(-1),{type,actor:i,city:p.city,card:lead.id})
+    return true
+  }else if(Object.hasOwn(duties,type)){
+    s.prepared??={}
+    s.prepared[type]=i
+    log(s,name+' · '+opt.label+'就绪 · '+dutiesFor(s)[type][1],'success')
+    return true
+  }else if(type==='relay'){
     const {gain}=supportEvent(s,i)
     if(s.awake){s.waveState='blocked';s.resistGain+=gain}
     s.supported=true
@@ -504,17 +643,25 @@ export function act(s,i,cmd){
     return true
   }
   if(type==='rescue'){
-    const q=s.players[who], h=q.hp, m=q.san
-    heal(q,2,2)
+    const q=s.players[who], h=q.hp, m=q.san, severe=!!q.down?.severe
+    const hpHeal=severe?RECOVER.severeHeal+(ex.level(p,'A2')?1:0):(ex.level(p,'A2')?3:RECOVER.normalHeal)
+    const sanHeal=severe?RECOVER.severeHeal:RECOVER.normalHeal
+    heal(q,hpHeal,sanHeal)
+    q.down=null
+    ex.award(s,p,'rescue:'+who+'-'+s.round)
+    if(site.wave?.attacks.includes(who))ex.contribute(site.wave,i)
     if(q.ready){q.ready=false;q.cool=0}
-    log(s,cityName(p.city)+' · '+name+'救助了'+playerName(q)+' · 体力 +'+(q.hp-h)+' 理智 +'+(q.san-m),'success')
+    log(s,cityName(p.city)+' · '+name+'救助了'+playerName(q)+(severe?'（重伤）':'')+' · 体力 +'+(q.hp-h)+' 理智 +'+(q.san-m),'success')
     Object.assign(s.logs.at(-1),{city:p.city,care:who})
     return true
   }
   if(type==='move'){
-    const n=path(p.city,to).length
-    if(n>(p.role===0?2:1))spend(p,'ticket')
-    const duration=4*n
+    const n=path(p.city,to).length,baseMax=p.role===0?2:1
+    if(n>baseMax){
+      if(s.mode&&ex.level(p,'R2')===2&&p.kit.compass!==s.round)p.kit.compass=s.round
+      else spend(p,'ticket')
+    }
+    const duration=ex.journey(s,p,to,n)
     const total=durationFor(s,p,duration,true,true)
     p.busy={to,total,left:total,route:path(p.city,to)}
     log(s,name+'前往'+cityName(to))
@@ -540,21 +687,30 @@ export function act(s,i,cmd){
     p.obligation=true;p.clues+=2
     log(s,name+'接受资助 · 线索 +2')
   }else{
-    const t=activeTasks(s).find(t=>t.city===p.city)
-    const stat={investigate:2,task:t?.skill,fight:3,close:0,escort:1,intercept:1,summon:0}[type]
     const {pool,need}=opt
     let desc=type==='fight'?'每颗成功骰削减 1 韧性，未抵消的伤害扣体力，恐惧可能扣理智':'失败失去 1 理智'
-    const r={changes:[],card,type,title:opt.label,stat:skills[stat],desc,need,base:pool-opt.bonus,bonus:opt.bonus,dice:[]}
+    const r={changes:[],card,type,title:opt.label,stat:opt.stat,desc,need,base:pool-opt.bonus,bonus:opt.bonus,dice:[]}
     if(type==='intercept'){
       s.shipment.attempted=true
       r.desc='成功扣货，失败放行。到站时自动结算。'
     }
-    if(type==='task')r.index=t.index
+    if(type==='task')r.index=opt.taskIndex
     if(type==='task')r.desc='失败失去 1 理智，下次获得额外骰。'
-    if(opt.cumulative){
+    if(opt.seaJob){
+      Object.assign(r,{repeat:s.logs.some(l=>l.card===card&&l.kind==='success'),seaJob:true,cumulative:true,result:opt.result,desc:'通过推进 1，失败'+opt.result.penalty+'。'})
+    }else if(opt.cumulative){
       s.lockUntil=s.tick+limits.sealInterval
       r.cumulative=true
-      r.desc='每颗成功骰推进 1，零成功失去 1 理智。'
+      r.ward=s.prepared?.ward!=null
+      r.desc='每颗成功骰推进 1，'+(r.ward?'零成功也不损失理智。':'零成功失去 1 理智。')
+      for(const [kind,who] of Object.entries(s.prepared||{})){
+        const [label,effect]=dutiesFor(s)[kind]
+        const from=s.arc===2?cityName(Object.keys(posts).find(city=>posts[city]===kind))+' · ':''
+        r.changes.push({index:-1,text:from+playerName(s.players[who])+label+' · '+effect})
+      }
+      if(s.prepared?.rally!=null)p.clues++
+      s.prepared={}
+      s.cycle=(s.cycle||0)+1
     }
     if(type==='investigate'){
       site.checked=s.round
@@ -566,11 +722,20 @@ export function act(s,i,cmd){
         s.dry=isHighlight(card)?0:s.dry+1
       }
       r.title=names[r.arc]
-      r.desc='成功获得线索，失败仅保留未核实记录并失去 1 理智'
+      r.result=opt.result
+      r.desc='成功'+r.result.reward+'，失败'+r.result.penalty+'。'
+    }
+    if(s.mode){
+      r.event=s.serial+'-'+s.tick+'-'+i
+      if(type==='fight'&&site.wave){
+        r.wave=site.wave.id
+        r.desc='每颗成功骰造成 1 伤害，溢出可击退后排。'+(site.wave.attacks.includes(i)?'本次免检恐惧。':'首次交战检定恐惧。')
+      }
     }
     r.left=reaction.after
     r.dice=Array.from({length:pool},()=>rand(s,6)+1)
     if(r.bonus)r.changes.push({index:-1,text:'同城协查 +'+r.bonus+' 骰'})
+    r.naturalSix=r.dice.includes(6)
     p.roll=r
   }
   if(card&&!p.roll)Object.assign(s.logs.at(-1),{card,actor:i,city:p.city})
@@ -585,50 +750,88 @@ function resolve(s,p){
   try { resolveRoll(s,p,r,site,name,dice,type,first) }
   finally {
     const l=s.logs[first]
-    if(l&&r.card&&l.kind!=='info')Object.assign(l,{type,index:r.index??null,keyFight,card:r.card,actor:s.players.indexOf(p),city:p.city,dice,need:r.need,fear:r.fear||null,changes:r.changes,delivered:s.deliveries})
+    if(l&&r.card&&l.kind!=='info')Object.assign(l,{type,index:r.index??null,keyFight,repeat:!!r.repeat,card:r.card,actor:s.players.indexOf(p),city:p.city,dice,need:r.need,find:r.find||null,fear:r.fear||null,changes:r.changes,delivered:s.deliveries})
   }
 }
 function resolveRoll(s,p,r,site,name,dice,type,first){
-  const n=hits(dice), prefix=cityName(p.city)+' · '+name+' '
+  let n=hits(dice)
+  const prefix=cityName(p.city)+' · '+name+' '
   if((type==='task'&&(s.progress.includes(r.index)||s.live&&s.awake&&!r.cumulative))||(type==='close'&&!site.gate)||(type==='fight'&&!site.enemy)){
     if(!s.live)p.ap++
     p.cool=0
     log(s,name+'的目标已被队友解决，可另选行动')
     return
   }
+  let protectedClose=false
+  if(type==='close'&&s.mode&&n<r.need&&ex.level(p,'R1')===2&&p.kit.seal!==s.round){
+    p.kit.seal=s.round
+    protectedClose=true
+    const idx=dice.findIndex(x=>x<5)
+    if(idx>=0){
+      const from=dice[idx],to=rand(s,6)+1
+      dice[idx]=to
+      r.changes.push({index:idx,text:'旧印自动保护 · 第 '+(idx+1)+' 颗 '+from+' → '+to+(from===to?'（点数未变）':'')})
+    }
+    n=hits(dice)
+  }
+  if(s.mode&&['close','investigate','task'].includes(type)){
+    if(n>=r.need&&!p.traitor&&(type!=='task'||!isFinal(s)))r.find=ex.discover(s,p,type)
+    ex.award(s,p,type+':'+(type==='task'?r.index:p.city+'-'+s.round),n>=r.need)
+  }
   if(type==='fight'){
-    const fear=Array.from({length:roles[p.role].stats[4]},()=>rand(s,6)+1)
+    const already=site.wave?.attacks.includes(s.players.indexOf(p))
+    const fear=already?[6]:Array.from({length:roles[p.role].stats[4]+ex.bonus(p,4)},()=>rand(s,6)+1)
     const hurt=Math.max(0,Math.min(2,site.enemy)-n), panic=hits(fear)?0:1
-    r.fear=fear
-    p.hp=Math.max(0,p.hp-hurt);p.san-=panic
-    site.enemy=Math.max(0,site.enemy-n)
-    log(s,prefix+(site.enemy?'敌人剩 '+site.enemy+' 韧性':'敌人已清除')+' · 体力 −'+hurt+' 理智 −'+panic,site.enemy?'danger':'success')
+    if(!already)r.fear=fear
+    if(s.mode)ex.battle(s,p,r,n,panic,log)
+    else{
+      p.hp=Math.max(0,p.hp-hurt);p.san-=panic
+      site.enemy=Math.max(0,site.enemy-n)
+      log(s,prefix+(site.enemy?'敌人剩 '+site.enemy+' 韧性':'敌人已清除')+' · 体力 −'+hurt+' 理智 −'+panic,site.enemy?'danger':'success')
+    }
     record(s,p.city,type,1,!site.enemy,s.logs[first].id)
-  }else if(r.cumulative&&n){
-    const gain=Math.min(n,goal(s)-s.seal)
+  }else if(r.cumulative&&n>=r.need){
+    const gain=Math.min(r.seaJob?1:n,goal(s)-s.seal)
     s.seal+=gain
     log(s,prefix+r.title+' +'+gain+' · '+s.seal+'/'+goal(s),'success')
+    if(r.seaJob){
+      const reply={
+        seaPlate:'舵手读过悉尼的电报，把灯光压低了些，沿着石阶数到第三级，便叫轮机房等他的铃。',
+        seaMail:'听说邮船已经改道，大副便叫人收起引航灯，免得再把别的船招来。',
+        seaKey:'旧金山转发了避航通告，报务员这才腾出手来，替舵手接通了轮机房。',
+        seaNames:'伤员说，司炉工把沿路的白圈都擦干净了，后面抬担架的人只好跟着他的咳嗽声走。'
+      }[r.card]
+      const firstReply=reply&&!s.logs.some(l=>l.reply&&l.card===r.card)
+      if(firstReply)s.logs[first].reply=reply
+      else if(reply&&s.seal===goal(s))s.logs[first].reply='报务员把最后一份电报送上驾驶台，舵手看完，伸手拉响了车钟。'
+      if(firstReply&&s.seal<goal(s))log(s,reply,'success')
+    }
     if(s.seal===goal(s)){
       s.progress.push(r.index);refresh(s)
-      finish(s,arcs[s.arc].god+(s.awake?'的化身已被驱逐，调查员胜利。':'的降临被阻止，调查员胜利。'),true)
+      finish(s,r.seaJob?(s.awake?'远征船已脱离拉莱耶。':'石门合拢，远征船已离岸。'):arcs[s.arc].god+(s.awake?'的化身已被驱逐，调查员胜利。':'的降临被阻止，调查员胜利。'),true)
     }else s.logs[first].partial=true
   }else{
     if(type==='investigate'){
       record(s,p.city,type,r.arc,n>=r.need)
-      if(n>=r.need)p.clues+=p.role===1?2:1
+      if(n>=r.need)p.clues+=r.result?.clues??(p.role===1?2:1)
     }
     if(type==='close')record(s,p.city,type,2,n>=r.need)
     if(n<r.need){
-      p.san--
-      if(type==='task')s.tries[r.index]=Math.min(4,(s.tries[r.index]||0)+1)
-      log(s,prefix+r.title+' 未通过 · 理智 −1','danger')
+      if(r.result){
+        const {loss,amount}=r.result
+        if(loss==='delay')p.cool+=amount
+        if(loss==='hp'||loss==='san')p[loss]=Math.max(0,p[loss]+amount)
+      }else if(!protectedClose&&!r.ward)p.san--
+      if(type==='task'&&!r.seaJob)s.tries[r.index]=Math.min(4,(s.tries[r.index]||0)+1)
+      log(s,prefix+r.title+' 未通过'+(r.result?' · '+r.result.penalty:r.ward?' · 不扣理智':protectedClose?' · 旧印保护 · 不扣理智':' · 理智 −1'),'danger')
       if(type==='intercept')arrive(s)
     }else{
-      log(s,prefix+r.title+' 成功'+(type==='investigate'?' · 线索 +'+(p.role===1?2:1):''),'success')
+      log(s,prefix+r.title+' 成功'+(type==='investigate'?' · 线索 +'+(p.role===1?2:1):'')+(protectedClose?' · 旧印保护':''),'success')
       if(type==='task'){
         s.progress.push(r.index); refresh(s)
         if(s.arc===2&&r.index===4)s.logs[first].stabilized=true
-        if(isFinal(s))log(s,arcs[s.arc].god+'现身！在'+cityName(s.targets[0])+(s.live?'累计成功骰':'完成最终检定'),'danger')
+        if(seaFinal(s)){dispatch(s,'檀香山转远征船急电 · 大副又点了一遍名。');s.logs.at(-1).rollcall=true}
+        else if(isFinal(s))log(s,gateFinal(s)?'伦敦听敲击，波士顿传底片。东京可以开始收绳了。':'前往'+cityName(s.targets[0])+activeTasks(s)[0].label,'danger')
         if(!s.targets.length)finish(s,arcs[s.arc].god+(s.awake?'的化身已被驱逐，调查员胜利。':'的降临被阻止，调查员胜利。'),true)
       }
       if(type==='close'){site.gate=false;if(!s.live)s.doom=Math.min(10,s.doom+1)}
@@ -646,6 +849,7 @@ function resolveRoll(s,p,r,site,name,dice,type,first){
       if(type==='summon')finish(s,'教团完成召唤，调查员未能阻断仪式。',false,true)
     }
   }
+  if(type==='fight'&&!site.enemy&&s.threat?.city===p.city)endThreat(s,'clear')
   // Both losses from a single fight must settle before checking for defeat.
   for(const [item,{stat}] of Object.entries(medicines)){
     if(p[stat]===0&&p.items.includes(item)){
@@ -654,11 +858,35 @@ function resolveRoll(s,p,r,site,name,dice,type,first){
     }
   }
   if(!alive(p)){
+    const i=s.players.indexOf(p)
+    const cause=p.hp<=0&&p.san<=0?'both':p.hp<=0?'hp':'san'
+    const severe=s.arc!==null
+    const selfHours=severe?0:(['fight','intercept','escort','summon'].includes(type)?RECOVER.combat:RECOVER.self)
+    const lost=[]
+    if(severe){
+      if(p.items.length){
+        const pick=mix(s.origin^mix(s.serial*31+i+7))%p.items.length
+        const [gone]=p.items.splice(pick,1)
+        lost.push(items[gone].name)
+      }
+      if(p.kit){
+        const ids=Object.keys(p.kit.equip)
+        if(ids.length){
+          const id=ids[mix(s.origin^mix(s.serial*37+i+13))%ids.length]
+          delete p.kit.equip[id]
+          lost.push(ex.gear[id]?.[0]||id)
+        }
+      }
+    }
     p.ready=true
-    dispatch(s,cityName(p.city)+' · '+name+(!p.hp?'体力耗尽':'理智耗尽')+'，已失能'+(s.doom?' · 末日 −1':''))
-    Object.assign(s.logs.at(-1),{city:p.city,fallen:s.players.indexOf(p)})
+    p.down={cause,severe,until:severe?null:s.tick+selfHours,event:type}
+    dispatch(s,cityName(p.city)+' · '+name+(cause==='hp'?'体力耗尽':cause==='san'?'理智耗尽':'体力与理智耗尽')+
+      (severe?'，身受重伤，只能等待队友救助':'，暂时无法行动，约 '+selfHours+' 小时后可自行恢复，或等待队友救助')+
+      (lost.length?' · 遗失 '+lost.join('、'):'')+(s.doom?' · 末日 −1':''))
+    Object.assign(s.logs.at(-1),{city:p.city,fallen:i})
     s.doom=Math.max(0,s.doom-1)
-    if(!s.players.some(alive))finish(s,'全体调查员失能。')
+    const canSelf=s.players.some(q=>q.down&&!q.down.severe)
+    if(!s.players.some(alive)&&!canSelf)finish(s,'全体调查员失能。')
     else if(s.live&&!s.doom&&s.time>boundary)awaken(s)
   }
 }
@@ -687,6 +915,7 @@ function reveal(s){
   if(s.live){
     for(const city of s.targets){
       const site=s.sites[city]
+      if(s.mode&&!site.enemy)site.spawn='reveal'+s.round
       site.enemy=Math.min(3,site.enemy+(s.players.length>=4?2:1))
     }
     log(s,s.targets.map(cityName).join('、')+'的调查受敌人阻拦','danger')
@@ -703,6 +932,7 @@ export function gateCount(s){
 function awaken(s){
   if(s.awake||s.end)return
   if(s.arc===null)reveal(s)
+  endThreat(s,'cancel')
   s.awake=true
   if(s.live){
     s.debt=limits.debtCost*Math.min(limits.debtCap,tasks[s.arc].length-1-s.progress.length)
@@ -716,14 +946,108 @@ function awaken(s){
   // At a crisis there are two complete intervals. Mid-interval, keep the current remainder and one more.
   s.last=Math.min(s.last,s.round+(s.live?(s.time>boundary?1:2):3))
   if(s.live)s.awakeDuration=remaining(s)
+  if(s.mode>=2)ex.deploy(s,0,log)
+  const defended=[]
   if(s.live)for(const city of s.targets){
     const t=s.sites[city]
-    t.enemy=3
+    if(t.wave)continue
+    if(s.mode&&!t.enemy)t.spawn='awake'+s.round
+    t.enemy=s.arc===0&&s.fieldwork?2:3
+    if(s.marks?.length){s.marks.shift();t.enemy--;defended.push(cityName(city))}
   }
-  dispatch(s,arcs[s.arc].god+'已觉醒 · 剩余 '+remaining(s)+' 小时'+(s.live?' · 目标地敌人韧性升至 3':''))
+  if(s.marks)s.marks=[]
+  dispatch(s,arcs[s.arc].god+'已觉醒 · 剩余 '+remaining(s)+' 小时'+(s.live?' · 主场守敌韧性 '+s.sites[s.targets[0]].enemy:'')+(defended.length?' · 守城印减免 '+defended.join('、'):''))
   s.logs.at(-1).awakening=true
 }
 
+function responders(s,city,budget=s.time){
+ return s.players.map((p,i)=>({p,i,eta:p.cool+4*path(p.busy?.to||p.city,city).length}))
+  .filter(x=>alive(x.p)&&!x.p.traitor&&x.eta<budget-boundary).sort((a,b)=>a.eta-b.eta)
+}
+function warnThreat(s,budget){
+ const kind=s.arc===null?0:s.arc+1
+ if(kind===2&&s.ritual>=limits.ritualCap)return
+ const candidates=ids.filter(id=>{
+   const t=s.sites[id]
+   if(kind===1&&(id==='hawaii'||!responders(s,id,budget).length))return false
+   return t.enemy&&!t.wave&&(kind||!t.gate)&&(s.players.length>2||responders(s,id,budget).length)
+ })
+ const outside=candidates.filter(id=>!s.targets.includes(id))
+ const pool=outside.length?outside:candidates
+ if(!pool.length)return
+ const city=pool[mix(s.origin^mix(s.round+1700))%pool.length]
+ const w={city,kind,card:threats[kind].id}
+ if(!kind)w.effect='当地将开启异界之门'
+ if(kind===1){
+   const target=s.sites.hawaii
+   if(target.enemy>=3||target.wave)return
+   w.to='hawaii'
+   w.until=s.tick+budget
+   if(target.enemy<2&&responders(s,city,budget/2).length)w.first=s.tick+budget/2
+   s.seaWarning=s.round
+   w.effect=cityName(w.to)+'守敌韧性 +1'
+ }
+ if(kind===2)w.effect='终局目标 +1'
+ if(kind===3){
+   const gates=ids.filter(id=>s.sites[id].gate)
+   const distance=p=>Math.min(...(gates.length?gates:[city]).map(id=>path(p.city,id).length))
+   w.victims=s.players.map((_,i)=>i).filter(i=>alive(s.players[i])&&!s.players[i].traitor)
+     .sort((i,j)=>distance(s.players[i])-distance(s.players[j])).slice(0,Math.floor(s.players.length/2))
+   if(!w.victims.length)return
+   w.effect=w.victims.map(i=>playerName(s.players[i])).join('、')+' 理智 −1（最低 1）'
+ }
+ s.threat=w
+ dispatch(s,cityName(city)+' · '+threats[kind].title+(kind===1?(w.first?' · 两批增援，首批 ':' · 增援 ')+threatRemaining(s)+' 小时后出发，清敌可拦截':' · 危机前清敌，否则'+w.effect))
+ Object.assign(s.logs.at(-1),{type:'warning',city,card:w.card})
+ w.id=s.serial
+}
+export function threatRemaining(s){
+ return Math.max(0,Math.ceil((s.threat?.first??s.threat?.until??(s.tick+s.time))-s.tick-boundary))
+}
+function advanceConvoy(s){
+ const w=s.threat
+ if(!w?.until)return
+ while(s.threat&&s.tick+boundary>=(w.first??w.until))endThreat(s)
+}
+export function warded(s){
+ return !!(s.threat?.kind&&s.fieldwork&&!s.guardSpent)
+}
+function endThreat(s,result){
+ const w=s.threat
+ if(!w)return
+ const {city,kind,card}=w
+ if(!result&&!s.sites[city].enemy)result='clear'
+ if(!result&&kind===1&&(s.sites[w.to].wave||s.sites[w.to].enemy>=3))result='full'
+ const another=w.first&&!result
+ if(!result&&warded(s)){result='ward';s.guardSpent=true}
+ let text
+ if(result)text=({full:'增援停止',clear:'敌人已清除',ward:'考察生效 · '+branches[kind-1]?.label,cancel:'古神觉醒，预警解除'})[result]
+ else if(!kind){
+   openGate(s,city)
+   text='异界之门开启，下次危机开始侵蚀末日刻度'
+ }else if(kind===1){
+   const t=s.sites[w.to]
+   if(s.mode&&!t.enemy)t.spawn='shoal'+s.round
+   if(!t.wave)t.enemy=Math.min(3,t.enemy+1)
+   text=cityName(w.to)+' · 守敌韧性 '+t.enemy
+ }else if(kind===2){
+   s.ritual=Math.min(limits.ritualCap,s.ritual+1)
+   text='献祭完成 · 终局目标 '+goal(s)
+ }else{
+   const hurt=[]
+   for(const i of w.victims){
+     const p=s.players[i]
+     if(alive(p)&&!p.traitor&&p.san>1){p.san--;hurt.push(playerName(p))}
+   }
+   text=hurt.length?hurt.join('、')+' 理智 −1':'无人损失理智'
+ }
+ dispatch(s,cityName(city)+' · '+threats[kind].title+' · '+text,result?'success':'danger')
+ Object.assign(s.logs.at(-1),{type:'threat',city,card,result:result||'hit'})
+ if(another&&s.sites[w.to].enemy<3){
+   delete w.first
+   s.logs.at(-1).text+=' · 下一批还有 '+threatRemaining(s)+' 小时'
+ }else s.threat=null
+}
 function mythos(s){
   for(const p of s.players)if(p.roll&&!s.end)resolve(s,p)
   if(s.end)return
@@ -740,28 +1064,37 @@ function mythos(s){
     s.doom=Math.max(0,s.doom-gates.length)
     if(gates.length)log(s,gates.map(cityName).join('、')+'异界之门 · 末日 −'+gates.length,'danger')
   }
+  const tideBreak=!s.awake&&!s.doom&&s.arc===0&&s.fieldwork
   if(!s.doom)awaken(s)
+  advanceConvoy(s)
+  if(s.threat)endThreat(s)
   if(s.round>=s.last){finish(s,s.awake?'觉醒倒计时耗尽。':'神话牌耗尽，调查失败。');return}
   let count=s.live?gateCount(s):Number(s.round%3===0)
+  if(s.mode>=2)count=ex.deploy(s,Math.min(count,ids.filter(id=>!s.sites[id].gate).length),log)
+  const skipped=[]
   for(let j=0;j<count;j++){
-    const free=ids.filter(id=>!s.sites[id].gate)
+    const free=ids.filter(id=>!s.sites[id].gate&&!s.sites[id].wave&&!skipped.includes(id))
     if(!free.length)break
     const city=draw(s,0,free)
+    if(s.marks?.includes(city)){skipped.push(city);log(s,cityName(city)+' · 守城印抵消开门','success');continue}
     openGate(s,city)
     log(s,cityName(city)+'出现异界之门','danger')
     s.logs.at(-1).gateArt=s.sites[city].gateCard
   }
+  if(s.marks)s.marks=[]
   const enemy=s.arc===null?'教徒':['深潜者','教团信使','异界魔物'][s.arc]
-  const candidates=(s.live&&s.targets.length?s.targets:ids)
-  const city=draw(s,0,candidates.length?candidates:ids)
+  const candidates=(s.live&&s.targets.length?s.targets:ids).filter(id=>!s.sites[id].wave)
+  const city=draw(s,0,candidates.length?candidates:ids.filter(id=>!s.sites[id].wave))
   const site=s.sites[city]
+  if(s.mode&&!site.enemy)site.spawn=s.round
   const strong=s.difficulty===2||(s.arc!==null&&s.players.length>=3)
-  site.enemy=Math.min(site.enemy+(s.live?(strong?3:2):1),3)
+  if(!tideBreak||!s.targets.includes(city))site.enemy=Math.min(site.enemy+(s.live?(strong?3:2):1),3)
   log(s,cityName(city)+'出现'+enemy+' · 韧性 '+site.enemy,'danger')
   s.round++; s.time=80; s.botTime=3
   if(s.live)deal(s)
   for(const p of s.players){
-    if(!alive(p))heal(p,3,3)
+    if(p.kit){p.kit.done={};p.kit.earned=0}
+    if(!alive(p))continue
     p.ready=false;if(!s.live)p.ap=2;p.used=[];p.aid=false
   }
   if(!s.awake)log(s,'下次危机时，每座异界之门使末日刻度减少 1 格')
@@ -780,14 +1113,91 @@ function bot(s,i){
     use('confirm');return
   }
   if(!s.live&&!p.ap){use('ready');return}
+  if(p.kit&&p.kit.bot){
+    const choices=ex.catalog(s,p).filter(x=>!x.reason&&(!x.old||x.kind==='upgrade'||x.kind==='find'&&ex.level(p,x.old)===1))
+    const o=choices.find(x=>x.kind==='find')||choices.find(x=>x.kind==='upgrade'&&x.id.startsWith('W'))||
+      choices.find(x=>x.kind==='buy'&&(x.id==='W1'||x.id==='A1'&&ex.bonus(p,3)>=2))
+    if(o)ex.equip(s,p,o.cmd,log)
+  }
   if((p.hp<3||p.san<3)&&use('rest'))return
-  const handoff=isFinal(s)&&s.players.some(q=>!q.bot&&!q.background&&!q.traitor&&alive(q))
+  const hurtMate=s.players.find((q,j)=>j!==i&&q.traitor===p.traitor&&q.down?.severe)
+  if(hurtMate){
+    const able=s.players.filter(q=>q.traitor===p.traitor&&alive(q)&&!q.ready)
+    able.sort((a,b)=>path(a.city,hurtMate.city).length-path(b.city,hurtMate.city).length||s.players.indexOf(a)-s.players.indexOf(b))
+    if(able[0]===p){
+      if(p.city===hurtMate.city){
+        if(use('rescue'))return
+      }else{
+        const mv=actions(s,i,hurtMate.city).find(a=>a.cmd.type==='move'&&!a.disabled)
+        if(mv&&act(s,i,mv.cmd))return
+      }
+    }
+  }
+  if(s.mode>=2&&!p.traitor){
+    const waves=ids.filter(id=>s.sites[id].wave)
+    const guard=waves.find(id=>s.sites[id].wave.guard===i)
+    if(guard){
+      if(p.city===guard){
+        if(use('fight'))return
+        ex.defend(s,p,{type:'build',to:guard,item:s.sites[guard].wave.id},log)
+        return
+      }
+      if(!use('fight')){
+        const go=actions(s,i,guard).find(x=>x.cmd.type==='move'&&!x.disabled)
+        if(go)act(s,i,go.cmd)
+      }
+      return
+    }
+  }
+  if(s.threat&&(!warded(s)||s.threat.first)&&!p.traitor){
+    const city=s.threat.city
+    const first=responders(s,city).find(x=>x.p.bot||x.p.city===city)
+    if(first?.i===i){
+      if(use('fight'))return
+      const mv=actions(s,i,city).find(a=>a.cmd.type==='move'&&!a.disabled)
+      if(mv&&act(s,i,mv.cmd))return
+    }
+  }
+  if(seaFinal(s)){
+    if(use('fight'))return
+    const crew=s.players.filter(q=>q.bot&&!q.traitor&&alive(q))
+    const guard=crew.slice().sort((a,b)=>path(a.city,'hawaii').length-path(b.city,'hawaii').length)[0]
+    const mustSail=guard===p&&s.sites.hawaii.enemy
+    // Send a specialist ashore only if the ship still has a crew.
+    if(!mustSail&&p.city==='hawaii'&&s.seal<goal(s)/2&&s.players.filter(q=>q.city===p.city&&!q.busy&&alive(q)).length>=3){
+      const stats=roles[p.role].stats
+      const port=stats[1]>=4?'sydney':stats[2]>=4?'sf':null
+      if(port&&!s.sites[port].enemy&&!s.players.some(q=>(q.busy?.to||q.city)===port)){
+        const move=actions(s,i,port).find(a=>a.cmd.type==='move'&&!a.disabled)
+        if(move&&act(s,i,move.cmd))return
+      }
+    }
+    const best=opts.filter(a=>a.seaJob&&!a.disabled).sort((a,b)=>b.pool-a.pool)[0]
+    if(!mustSail&&use('relay'))return
+    if(!mustSail&&best&&act(s,i,best.cmd))return
+    const target=mustSail||s.seal>=goal(s)-1?'hawaii':destinations(s,i).sort((a,b)=>path(p.city,a).length-path(p.city,b).length)[0]
+    const move=actions(s,i,target).find(a=>a.cmd.type==='move'&&!a.disabled)
+    if(move&&act(s,i,move.cmd))return
+  }
+  const gate=gateFinal(s)
+  const handoff=isFinal(s)&&s.players.some(q=>!q.bot&&!q.background&&!q.traitor&&alive(q)&&(!gate||q.city==='tokyo'&&!q.busy))
   if(use('fight')||use('relay')||((!handoff||s.live&&s.seal<goal(s)-1)&&use('task'))||(s.arc===null&&use('investigate')))return
   const rescue=opts.find(a=>a.cmd.type==='rescue'&&s.players[a.cmd.who].ready)
   if(rescue){act(s,i,rescue.cmd);return}
   if(!s.awake&&s.doom<6&&use('close'))return
+  if(gate&&p.city!=='tokyo'&&posts[p.city]&&use(posts[p.city]))return
+  if(use('fieldwork'))return
+  const lead=caseLead(s,i)
+  if(lead?.open&&s.doom>2&&s.players.filter(q=>q.bot&&!q.traitor&&alive(q))
+    .sort((a,b)=>path(a.city,lead.city).length-path(b.city,lead.city).length)[0]===p&&path(p.city,lead.city).length<=2){
+    const mv=actions(s,i,lead.city).find(a=>a.cmd.type==='move'&&!a.disabled)
+    if(mv&&act(s,i,mv.cmd))return
+  }
+  if(s.lockUntil>s.tick+1e-6&&(use('focus')||use('ward')||use('rally')))return
   const scout=relay(s)&&s.players.findIndex(q=>q.bot&&alive(q)&&!q.traitor)===i
-  const targets=scout?[relay(s)[0]]:s.arc!==null&&!p.traitor?s.targets:s.arc===null?ids.filter(id=>s.sites[id].checked!==s.round&&id!==p.city):destinations(s,i)
+  const rank=gate?s.players.filter(q=>q.bot&&alive(q)&&!q.traitor).indexOf(p):-1
+  const vacant=gate&&Object.keys(posts).filter(city=>!s.players.some(q=>!q.bot&&!q.background&&!q.traitor&&alive(q)&&q.city===city&&!q.busy))
+  const targets=gate?[vacant[rank]||'tokyo']:scout?[relay(s)[0]]:s.arc!==null&&!p.traitor?s.targets:s.arc===null?ids.filter(id=>s.sites[id].checked!==s.round&&id!==p.city):destinations(s,i)
   if(targets.length&&(s.arc!==null||!p.used.includes('move'))){
     const target=targets.slice().sort((a,b)=>path(p.city,a).length-path(p.city,b).length)[0]
     const move=actions(s,i,target).find(a=>a.cmd.type==='move'&&!a.disabled)
@@ -802,7 +1212,18 @@ export function tick(s,dtSeconds){
   if(s.live&&Math.ceil((s.time-1e-6)/20)>Math.ceil((s.time-dt-1e-6)/20)){
     for(const p of s.players)if(alive(p)){p.used=[];p.ready=false}
   }
+  const threshold=[limits.warnEasy,limits.warnNormal,limits.warnNight][s.difficulty]
+  if(s.live&&!s.awake&&s.arc===0&&!s.threat&&s.seaWarning!==s.round&&s.time+boundary>=threshold)warnThreat(s,threshold)
+  if(s.live&&!s.awake&&s.arc!==0&&!s.threat&&s.time>threshold+boundary&&s.time-dt<=threshold+boundary)warnThreat(s,threshold)
   s.time=Math.max(0,s.time-dt); s.tick+=dt
+  for(const [i,p] of s.players.entries()){
+    if(!p.down||p.down.severe||p.down.until==null||s.tick+1e-6<p.down.until)continue
+    if(p.down.cause==='hp'||p.down.cause==='both')p.hp=Math.max(1,p.hp)
+    if(p.down.cause==='san'||p.down.cause==='both')p.san=Math.max(1,p.san)
+    p.down=null;p.ready=false;p.cool=0
+    log(s,playerName(p)+'恢复行动 '+p.hp+'/'+p.san,'success')
+    Object.assign(s.logs.at(-1),{city:p.city,recovered:i})
+  }
   pulse(s,dt)
   for(const p of s.players){
     if(s.live&&!p.bot&&available(p)&&p.pool<s.idle.poolCap){
@@ -825,6 +1246,22 @@ export function tick(s,dtSeconds){
     if(!r)continue
     if((r.left-=dt)<1e-6)resolve(s,p)
     if(s.end)return
+  }
+  if(s.time>boundary)advanceConvoy(s)
+  if(s.mode>=2){
+    ex.expire(s,dt,resolve,log,openGate)
+    if(s.end)return
+    if(s.time<=32+1e-6&&s.time+dt>32+1e-6){
+      ex.warn(s,gateCount(s),path,log)
+      const available=s.players.filter(p=>!p.traitor&&!p.ready)
+      const bots=available.filter(p=>p.bot)
+      for(const id of ids){
+        const w=s.sites[id].wave
+        if(!w?.warning||!bots.length||available.length<=1)continue
+        bots.sort((a,b)=>path(a.city,id).length-path(b.city,id).length)
+        w.guard=s.players.indexOf(bots.shift());available.pop()
+      }
+    }
   }
   if(s.shipment&&(s.shipment.left-=dt)<1e-6){
     const inspector=s.players.find(p=>p.roll?.type==='intercept')

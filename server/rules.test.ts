@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {simulateRoom,test} from '../src/ohmygame/testing.js'
 import rules from './rules'
+import {roles} from '../src/data.js'
 
 function lobby(){
   return simulateRoom(rules,{players:['captain','reporter'],seed:230})
@@ -99,7 +100,7 @@ test('owner sets idle rules, remote aid rejected and rolls expire',()=>{
  r.action('captain',{type:'investigate'}).tick()
  assert.throws(()=>r.action('reporter',{type:'aid',who:0}))
  r.action('reporter',{type:'assist',who:0}).tick()
- assert.equal(r.game!.match!.players[1].clues,1)
+ assert.equal(r.game!.match!.players[1].clues,2)
  r.advance(12000)
  assert.equal(r.game!.match!.players[0].roll,null)
  assert.deepEqual(r.view('captain'),r.view('reporter'))
@@ -133,18 +134,49 @@ test('two humans can fill to five or six distinct seats, including support targe
 
 
 
+test('only one investigator can claim each duty per cast',()=>{
+ const r=lobby().start()
+ r.action('captain',{type:'seat',role:0}).action('reporter',{type:'seat',role:1}).tick()
+ const room=r.game!,s=room.match!
+ Object.assign(s,{arc:1,progress:[0,1,2,3],targets:['mumbai']})
+ for(const p of s.players)p.city='mumbai'
+ s.sites.mumbai.enemy=0
+ const connected=['captain','reporter']
+ const commands=connected.map(playerId=>({playerId,action:rules.action!({type:'focus',item:'0'},playerId)}))
+ rules.tick(room,{connected} as any,{},0.1,commands)
+ assert.equal(s.players.filter(p=>p.cool>0).length,1)
+ assert.deepEqual((s as any).prepared,{focus:0})
+})
+
+test('simultaneous sea jobs preserve the selected card over the network',()=>{
+ const r=lobby().start()
+ r.action('captain',{type:'seat',role:0}).action('reporter',{type:'seat',role:1}).tick()
+ const room=r.game!,s=room.match!
+ Object.assign(s,{arc:0,progress:[0,1,2,3],targets:['hawaii']})
+ s.players[0].city='hawaii'
+ s.players[1].city='sydney'
+ s.sites.hawaii.enemy=s.sites.sydney.enemy=0
+ const connected=['captain','reporter']
+ const commands=connected.map((playerId,i)=>({playerId,action:rules.action!({type:'task',item:i?'seaMail':'seaSteam'},playerId)}))
+ rules.tick(room,{connected} as any,{},0.1,commands)
+ assert.deepEqual(s.players.map(p=>p.roll?.card),['seaSteam','seaMail'])
+})
+
 test('automatic local cooperation without consuming ally time',()=>{
  const r=lobby().start()
  r.action('captain',{type:'seat',role:0}).action('reporter',{type:'seat',role:1}).tick()
  r.action('captain',{type:'move',to:'london'}).advance(8200)
  r.action('reporter',{type:'investigate'}).tick()
- assert.equal(r.game!.match!.players[1].roll!.dice.length,5)
+ const roll=r.game!.match!.players[1].roll!
+ const expected=roles[1].stats[['学识','影响','观察','力量','意志'].indexOf(roll.stat)]+1
+ assert.equal(roll.bonus,1)
+ assert.equal(r.game!.match!.players[1].roll!.dice.length,expected)
  r.action('captain',{type:'assist',who:1}).tick()
  const [a,b]=r.game!.match!.players
- assert.equal(a.clues,1)
+ assert.equal(a.clues,2)
  assert.equal(a.cool,0)
- assert.equal(b.roll!.dice.length,5)
+ assert.equal(b.roll!.dice.length,expected)
  r.action('captain',{type:'assist',who:1}).tick()
- assert.equal(r.game!.match!.players[1].roll!.dice.length,5)
+ assert.equal(r.game!.match!.players[1].roll!.dice.length,expected)
  assert.deepEqual(r.view('captain'),r.view('reporter'))
 })

@@ -1,3 +1,18 @@
+#table .ea-atlas .ea-pin:has(.omen){z-index:45}
+#modal .omenStory img.scene{height:auto;max-height:none;margin:6px 0}
+@media(min-width:620px) and (max-height:570px){
+ #modal .omenStory{display:flex;align-items:center;gap:14px}
+ #modal .omenStory img.scene{width:35%;height:auto}
+ #modal:has(.omenStory)[open]{height:94dvh;max-height:94dvh;padding-block:10px}
+ #modal:has(.omenStory) h2{margin:0;padding-block:6px}
+ #modal .omenStory .prose{font-size:15px;line-height:1.45;margin:0}
+ #modal .pageBody:has(.omenStory) .report{margin:4px 0;font-size:14px;line-height:1.4;padding:5px 8px}
+}
+@keyframes omenGlow{from{filter:drop-shadow(0 0 2px #e64222)}to{filter:drop-shadow(0 0 7px #ff4626) brightness(1.3)}}
+#table .ea-site .omen{animation:omenGlow 1.4s ease-in-out infinite alternate}
+#table .ea-site .omen.imminent{animation-duration:.52s}
+#table .urgentClock .watch{filter:drop-shadow(0 0 7px #fc4427)}
+@media(prefers-reduced-motion:reduce){#table .ea-site .omen{animation:none;outline:2px solid #ff7458}}
 .localPreview{display:flex;align-items:center;gap:10px;font-size:13px;color:#f2dfbc}
 #table #dock .intelLink img{height:24px;width:24px}
 .localPreview{flex:1;overflow:auto}
@@ -17,12 +32,20 @@
 #modal .testOdds{padding:6px 10px;border-left:3px solid #88612a;background:#84623418}
 #dock .command:active{transform:translateY(2px);filter:brightness(1.25)}
 #table .ea-pin.is-goal:not(.is-picked) .ea-city{color:#fff0cd}
-#table .ea-pin.is-goal .ea-badge::after{content:'★';position:absolute;top:1px;right:-21px;font:24px/1 serif;color:#ffda65;text-shadow:0 1px 2px #271202,0 0 4px #150801;pointer-events:none;-webkit-text-stroke:1px #542806}
-#table .ea-pin.awakened .ea-badge::after{color:#e74326;-webkit-text-stroke:1px #ffe28b}
+#table .ea-atlas .ea-pin .ea-site .signalPin{justify-content:center}
+.ea-site img.goalStar{object-fit:contain;filter:drop-shadow(0 1px 2px #17100b)}
+.awakened .ea-site img.goalStar{filter:drop-shadow(0 0 3px #fa6938)}
 #modal:is([data-page=preview],[data-page=roll],[data-page=record])[open]{margin:auto;width:min(650px,96vw);height:min(86dvh,680px);overflow:hidden;padding:clamp(10px,2.5dvh,22px) clamp(12px,3vw,28px)}
 #modal:is([data-page=preview],[data-page=roll],[data-page=record],[data-page=district],[data-page^=bulletin]) .inner{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 #modal .pageBody{overflow:auto;scrollbar-gutter:stable;padding:4px 8px}
 #modal .pageBody .scene{height:min(24dvh,190px)}
+#modal .pageBody img.scene[src$="Field.webp"]{height:auto;max-height:none;aspect-ratio:1024/502}
+@media(min-width:680px) and (max-height:590px){
+ #modal .pageBody:has(img[src$="Field.webp"]) small{display:block;margin-bottom:6px}
+ #modal .pageBody img.scene[src$="Field.webp"]{float:left;width:47%;margin:4px 18px 7px 1px}
+ #modal .pageBody:has(img[src$="Field.webp"]) .prose{font-size:16px;line-height:1.55}
+ #modal .pageBody:has(img[src$="Field.webp"]) .report{clear:both}
+}
 #modal .pageActions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;border-top:1px solid #977948;min-height:min(70px,13dvh);max-height:28dvh;overflow:auto}
 #modal .pageActions button{margin:0;min-height:40px}
 :is(#modal,#journalBackdrop) .files button{width:100%;display:grid;grid-template-columns:1fr auto;gap:4px 12px;text-align:left;background:#111422b0;color:#ffebc2;border:1px solid #ac8e5c88;padding:12px 16px;margin:4px 0}
@@ -32,6 +55,11 @@
 #modal:is([data-page=history],[data-page=district],[data-page=care],[data-page=bag],[data-page^=bulletin]){height:min(80dvh,610px);overflow-y:auto}
 #modal .pageActions .command{height:auto;min-height:46px;flex-direction:row}
 #modal .pageBody .rollNotes{min-height:4em}
+.castProgress{color:#f5d18e;line-height:1.6}
+@media(max-height:500px){
+ #modal[data-page=roll] .castProgress+.dice{padding:12px 0;margin:4px 0}
+ #modal[data-page=roll] .pageBody:has(.castProgress) p{margin:3px 0}
+}
 #modal .pageBody .report{min-height:3em}
 #modal .pageBody .testOdds{color:#493015}
 #modal[data-page=record] .pageBody .prose{font-size:clamp(16px,2.2dvh,19px)}
@@ -41,4 +69,29 @@
 #modal[data-page=preview] .testOdds b{color:#5a3015}
 #modal[data-page=roll] #deadline{white-space:nowrap;color:#f6deb2;font-variant-numeric:tabular-nums}
 #modal .pageBody{scrollbar-width:thin;scrollbar-color:#93703e transparent}
+#modal[data-page=preview]:has(.testOdds) .pageActions .testOdds{padding:4px 10px;line-height:1.65;font-variant-numeric:tabular-nums}
+#modal .testOdds .pass{color:#24523f}#modal .testOdds .risk{color:#822f1e}
+#modal .testOdds .risk:before{content:'｜';margin:0 6px;color:#997848}
+#modal[data-page=preview]:has(.testOdds) .pageActions .command{padding-inline:2px;border-inline-width:13px}
+
+@media(max-height:500px){
+ #modal[data-page=preview]:has(.testOdds) .pageBody small{display:block;margin-bottom:6px}
+ #modal[data-page=preview]:has(.testOdds) .pageBody .scene{width:36%;float:left;height:auto;margin:4px 16px 6px 2px}
+ #modal[data-page=preview]:has(.testOdds) .pageBody .prose{margin:0;font-size:16px;line-height:1.65}
+ #modal[data-page=preview]:has(.testOdds) .pageActions .testOdds{padding:3px 6px;font-size:13px}
+}
+@media(max-width:520px){
+ #modal[data-page=preview]:has(.testOdds) .pageActions{max-height:none;gap:3px}
+ #modal[data-page=preview]:has(.testOdds) .pageActions .testOdds{flex-basis:100%;font-size:13px;padding-inline:4px}
+ #modal .testOdds .risk:before{margin:0}
+}
+@media(min-width:960px) and (min-height:650px){
+ #modal[data-page=preview]:has(.testOdds)[open]{height:fit-content;max-height:92dvh;width:clamp(650px,40vw,740px)}
+ #modal[data-page=preview]:has(.testOdds) .inner{height:auto;max-height:calc(92dvh - 62px);grid-template-rows:auto minmax(0,1fr) auto}
+ #modal[data-page=preview]:has(.testOdds) .pageBody img.scene{height:auto;max-height:none;max-width:calc(54dvh - 64px);margin:12px auto 16px}
+ #modal[data-page=preview]:has(.testOdds) .pageBody{scrollbar-gutter:auto}
+ #modal[data-page=preview]:has(.testOdds) .pageActions .testOdds{font-size:16px}
+ #modal[data-page=preview]:has(.testOdds) .pageBody .prose{margin:14px 0 20px}
+}
+
 @media(prefers-reduced-motion:reduce){#modal .cube.cast{animation:none}}

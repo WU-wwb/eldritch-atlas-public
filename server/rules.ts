@@ -5,7 +5,7 @@ import {cities, roles, difficultyId, fillTeam} from "../src/data.js";
 
 type Match = ReturnType<typeof createGame>
 type Room = {
-  seats:string[], roles:number[], betrayal:boolean, fill:number, difficulty:number, elapsed:number,
+  seats:string[], roles:number[], betrayal:boolean, mode:number, fill:number, difficulty:number, elapsed:number,
   idle?:ReturnType<typeof idleRules>, modifiedBy?:string, match:Match|null
 }
 
@@ -13,12 +13,25 @@ function index(n:unknown, count:number):n is number{
   return typeof n==='number' && Number.isInteger(n) && n>=0 && n<count
 }
 
-function validate({type,idle,hidden,role,who,item,to,betrayal,fill,difficulty}:Record<string,unknown>){
+function validate({type,idle,hidden,role,who,item,to,betrayal,fill,difficulty,mode}:Record<string,unknown>){
   switch(type){
     case 'seat':
-      if(index(role,roles.length)) return {type,idle:idleRules(idle),role,difficulty:difficultyId(difficulty),fill:index(fill,roles.length+1)&&fill>=3?fill:0,betrayal:betrayal===true}
+      if(index(role,roles.length)) return {type,idle:idleRules(idle),role,mode:index(mode,3)?mode:0,difficulty:difficultyId(difficulty),fill:index(fill,roles.length+1)&&fill>=3?fill:0,betrayal:betrayal===true}
       break
-    case 'relay': case 'close':return {type}
+    case 'task':
+      if(item===undefined)return {type}
+      if(typeof item==='string'&&/^sea[A-Za-z]{1,12}$/.test(item))return {type,item}
+      break
+    case 'equip':
+      if(typeof item==='string'&&item.length<=40)return {type,item}
+      break
+    case 'guard': case 'build':
+      if(typeof to==='string'&&Object.hasOwn(cities,to)&&typeof item==='string'&&item.length<=40)return {type,to,item}
+      break
+    case 'focus': case 'ward': case 'rally':
+      if(typeof item==='string'&&/^\d{1,6}$/.test(item))return {type,item}
+      break
+    case 'fieldwork': case 'close': case 'relay':return {type}
     case 'move':
       if(typeof to==='string' && Object.hasOwn(cities,to)) return {type,to}
       break
@@ -32,7 +45,7 @@ function validate({type,idle,hidden,role,who,item,to,betrayal,fill,difficulty}:R
     case 'use':
       if(typeof item==='string' && item.length>0 && item.length<=30) return {type,item}
       break
-    case 'investigate': case 'supply': case 'task': case 'rest':
+    case 'investigate': case 'supply': case 'rest':
     case 'confirm': case 'fight': case 'escort': case 'intercept': case 'summon':
     case 'reroll': case 'betray': case 'pact': case 'ready':
       return {type}
@@ -44,7 +57,7 @@ export default defineRealtimeGame<Room,{},ReturnType<typeof validate>>({
   players:{min:2,max:6},
   tickMs:100,
   setup(ctx){
-    return {seats:[...ctx.players],roles:ctx.players.map(()=>-1),betrayal:false,fill:0,difficulty:1,elapsed:0,match:null}
+    return {seats:[...ctx.players],roles:ctx.players.map(()=>-1),betrayal:false,fill:0,difficulty:1,mode:0,elapsed:0,match:null}
   },
   input(){return {}},
   action:validate,
@@ -54,7 +67,7 @@ export default defineRealtimeGame<Room,{},ReturnType<typeof validate>>({
         const i=room.seats.indexOf(playerId)
         if(i<0 || action.type!=='seat' || room.roles[i]>=0) continue
         room.roles[i]=action.role!
-        if(playerId===ctx.ownerId) {room.idle=action.idle;room.modifiedBy=playerId;room.betrayal=!!action.betrayal;room.fill=action.fill??0;room.difficulty=action.difficulty??1}
+        if(playerId===ctx.ownerId) {room.idle=action.idle;room.modifiedBy=playerId;room.mode=action.mode??0;room.betrayal=!!action.betrayal;room.fill=action.fill??0;room.difficulty=action.difficulty??1}
       }
       // A disconnect during role submission cannot hold the room indefinitely.
       if(++room.elapsed<30 && room.roles.includes(-1)) return
@@ -67,7 +80,7 @@ export default defineRealtimeGame<Room,{},ReturnType<typeof validate>>({
       })
       const team=fillTeam(room.roles,room.fill)
       const bots=team.slice(room.seats.length).map((_,i)=>room.seats.length+i)
-      room.match=createGame(team,Math.floor(ctx.random()*2147483646)+1,bots,room.betrayal&&room.seats.length>=3,true,dt,room.difficulty,room.idle,room.modifiedBy)
+      room.match=createGame(team,Math.floor(ctx.random()*2147483646)+1,bots,room.betrayal&&room.seats.length>=3,true,dt,room.difficulty,room.mode,room.idle,room.modifiedBy)
       return
     }
     const s=room.match

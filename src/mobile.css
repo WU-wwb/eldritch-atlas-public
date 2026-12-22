@@ -172,5 +172,4 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   #table .ea-atlas .ea-pin .ea-site .threatPin { gap: calc(2px * var(--pin-size, 1)); }
   #table .ea-atlas .ea-pin .ea-badge { width: 31px; height: 31px; }
   #table .ea-atlas .ea-pin .ea-badge svg { width: 15px; height: 15px; }
-  #table .ea-atlas .ea-pin.is-goal .ea-badge::after { font-size: 19px; right: -16px; top: 0; }
 }

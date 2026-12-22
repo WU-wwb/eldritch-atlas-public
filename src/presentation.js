@@ -1,15 +1,19 @@
 import {arcs} from './data.js'
-export function radar(values){
+export function radar(values,extra){
+ const base=values
+ if(extra)values=values.map((x,i)=>x+extra[i])
+ const unit=65/Math.max(5,...values)
  const labels=['学识','影响','观察','力量','意志']
  function point(i,r){
    const a=i*Math.PI*2/5
    return [120+Math.sin(a)*r,97-Math.cos(a)*r]
  }
  const shape=rs=>rs.map((r,i)=>point(i,r).join(',')).join(' ')
- const points=values.map(v=>v*13)
+ const points=values.map(v=>v*unit)
  return '<svg class="radar" viewBox="0 0 240 192" role="img" aria-label="'+labels.map((t,i)=>t+values[i]).join('，')+'">'+
- [1,2,3,4,5].map(l=>'<polygon points="'+shape(values.map(()=>13*l))+'" stroke="#cfb37977" fill="none"/>').join('')+
+ [1,2,3,4,5].map(l=>'<polygon points="'+shape(values.map(()=>unit*l))+'" stroke="#cfb37977" fill="none"/>').join('')+
  labels.map((_,i)=>'<path d="M120 97L'+point(i,65).join(' ')+'" stroke="#cfb37966"/>').join('')+
+ (extra?'<polygon points="'+shape(base.map(v=>v*unit))+'" stroke="#fff" stroke-dasharray="3 2" fill="none"/>':'')+
  '<polygon points="'+shape(points)+'" stroke="#f2cf85" stroke-width="2" fill="#bc884880"/>'+
  labels.map((t,i)=>{
  const [x,y]=point(i,points[i]),[tx,ty]=point(i,81)

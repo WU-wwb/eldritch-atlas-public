@@ -3,7 +3,7 @@ import {init} from './ohmygame/client.js'
 import {createMultiplayerClient} from './ohmygame/multiplayer.js'
 import rules from '../server/rules.ts'
 
-const rulesVersion=7
+const rulesVersion=14
 const validRole = n => Number.isInteger(n) && n >= 0 && n < 6
 
 // Lobby choices are only hints. Each seat submits its own role to the
@@ -16,7 +16,7 @@ export async function openNet(onUpdate, onError) {
     throw new Error('联机服务不可用，请刷新后重试或继续单人练习')
   }
   if (!sdk.multiplayer) throw new Error('当前公开版本未接入联机服务器，可继续单人练习')
-  let idle={},difficulty=1, fill=0, confirmed=false, id='', code='', state, status='idle', role=0, betrayal=false, requested=false
+  let idle={},mode=0,difficulty=1, fill=0, confirmed=false, id='', code='', state, status='idle', role=0, betrayal=false, requested=false
   const choices = new Map()
   const error = e => onError(e.message || String(e))
   const safely = fn => (...args) => {
@@ -36,12 +36,13 @@ export async function openNet(onUpdate, onError) {
     onUpdate({status,code,owner,me:state?.players.findIndex(p=>p.playerId===id) ?? -1,
       phase:data?.match ? state.phase : 'lobby', players, game:data?.match ?? null,
       difficulty:data?.match?.difficulty??choices.get(state?.ownerId)?.difficulty??1,
+      mode:data?.mode??choices.get(state?.ownerId)?.mode??0,
       compatible:players.every((p,i)=>choices.get(state.players[i].playerId)?.version===rulesVersion),
       fill:data?.fill??choices.get(state?.ownerId)?.fill??0,max:sdk.multiplayer.maxClients, betrayal:data?.betrayal ?? choices.get(state?.ownerId)?.betrayal ?? false})
   }
   let timer,lastSent=0
   const announce = safely((hello=false) => {
-    const choice = {version:rulesVersion,role, betrayal, hello, confirmed,fill,difficulty}
+    const choice = {version:rulesVersion,mode,role, betrayal, hello, confirmed,fill,difficulty}
     choices.set(id,choice)
     clearTimeout(timer)
     const send=()=>{if(id){lastSent=Date.now();client.emit(choice)}}
@@ -62,19 +63,20 @@ export async function openNet(onUpdate, onError) {
     onCommandResult(result){ if(!result.accepted) onError(result.error?.message || '房间操作未获批准') },
     onMessage(from,message){
       if(!validRole(message.role)) return
-      choices.set(from,{version:message.version,difficulty:difficultyId(message.difficulty),fill:[3,4,5,6].includes(message.fill)?message.fill:0,role:message.role, confirmed:message.confirmed===true, betrayal:message.betrayal===true})
+      choices.set(from,{version:message.version,mode:[0,1,2].includes(message.mode)?message.mode:0,difficulty:difficultyId(message.difficulty),fill:[3,4,5,6].includes(message.fill)?message.fill:0,role:message.role, confirmed:message.confirmed===true, betrayal:message.betrayal===true})
       if(message.hello===true) announce()
       else update()
     },
     onSnapshot(snapshot){
       state=snapshot.state
       if(state.game?.match)difficulty=difficultyId(state.game.match.difficulty)
+      if(state.game?.match)mode=[0,1,2].includes(state.game.mode)?state.game.mode:0
       code=client.roomCode || code
       if(state.phase!=='playing') requested=false
       else if(!state.game?.match && !requested && id) {
         requested=true
         queueMicrotask(safely(()=> {
-          if(!client.sendAction({type:'seat', idle,role, betrayal,fill,difficulty})) requested=false
+          if(!client.sendAction({type:'seat', idle,mode,role, betrayal,fill,difficulty})) requested=false
         }))
       }
       update()
@@ -96,15 +98,16 @@ export async function openNet(onUpdate, onError) {
   const dispose=()=>client.dispose()
   window.addEventListener('pagehide',dispose,{once:true})
   return {
-    create:safely((name,n,enable=false,size=0,level=1,config={})=>{
+    create:safely((name,n,enable=false,size=0,level=1,expansion=0,config={})=>{
       idle=config
+      mode=[0,1,2].includes(expansion)?expansion:0
       difficulty=difficultyId(level)
       fill=size
       betrayal=!!enable
       return client.createRoom(options(name,n))
     }),
     join:safely((invitation,name,n)=>{
-      fill=0;betrayal=false;difficulty=1
+      fill=0;betrayal=false;difficulty=1;mode=0
       const guest=options(name,n)
       code=invitation.trim()
       return client.joinRoom({...guest,roomCode:code}).catch(e=>{reset();update();throw e})

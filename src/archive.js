@@ -9,10 +9,10 @@ export function archive(s,view){
      if(!l.keyFight&&!e)continue
    }else if(type==='close'){
      continue
-   }else if(!['task','investigate','escort','intercept','summon','relay','pulse','betray'].includes(type)&&!l.awakening&&l.kind!=='reveal')continue
+   }else if(!['task','investigate','escort','intercept','summon','relay','fieldwork','threat','pulse','betray'].includes(type)&&!l.awakening&&l.kind!=='reveal')continue
    let key=l.id
    if(type==='relay')key='relay'+l.city
-   if(type==='task')key='task'+l.index
+   if(type==='task')key=l.card||'task'+l.index
    if(type==='fight'){
      key=chains.get(l.city)||l.id
      if(l.kind==='success')chains.delete(l.city)

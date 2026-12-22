@@ -27,8 +27,8 @@ export function fillTeam(humans,size){
 }
 
 export const difficulties=[
- {name:'轻松',hint:'终局目标较低，觉醒后最多 112 小时。',clues:1},
- {name:'标准',hint:'封门争取时间，觉醒后最多 64 小时。',clues:1},
- {name:'噩梦',hint:'开门更多，危机增援韧性 3，觉醒后最多 64 小时。',clues:1}
+ {name:'轻松',hint:'封印尚且牢固。即使古神醒来，你还有时间召集同伴。',clues:2},
+ {name:'标准',hint:'每扇敞开的异界之门，都让古神离苏醒更近一步。',clues:2},
+ {name:'噩梦',hint:'裂隙接连撕开，守在门前的敌人也更难对付。',clues:2}
 ]
 export const difficultyId=value=>value===0||value===2?value:1

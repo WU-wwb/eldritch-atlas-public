@@ -1,6 +1,6 @@
 import {corridor} from './content/routes.js'
 import {crisisWeather} from './presentation.js'
-import {supportEvent,remaining,needsCare,destinations,path} from './rules.js'
+import {threatRemaining,postStatus,caseLead,supportEvent,remaining,needsCare,destinations,path} from './rules.js'
 import {symbol} from './icons.js'
 import topology from 'world-atlas/countries-110m.json'
 import { feature, mesh } from 'topojson-client'
@@ -344,7 +344,7 @@ function init(container) {
       const stops=[view.city,...path(view.city,target)]
       view.route=new Set(stops.slice(1).map((id,i)=>[stops[i],id].sort().join('/')))
     }
-    const goals=destinations(s,me),support=supportEvent(s,me)
+    const goals=destinations(s,me),support=supportEvent(s,me),lead=caseLead(s,me)
     for(const [id,btn] of Object.entries(pins)){
       const site=s.sites[id]||{}
       const danger=site.enemy>0||site.gate
@@ -355,16 +355,23 @@ function init(container) {
       const supply=s.live&&s.caches.find(c=>c.city===id)
 
       const hurt=s.players.filter(q=>q.city===id&&(!q.hp||!q.san)&&needsCare(s.players[me],q))
-      const care=hurt.length?'<span class="carePin urgent"><img alt="救援" src="./gearCare.webp">'+hurt.length+'</span>':''
+      const care=hurt.length?'<span class="carePin urgent"><img alt="" src="./gearCare.webp">'+hurt.length+'</span>':''
       const event=support?.city===id?support:null
       const badge=(id,n='')=>'<img alt="" src="./'+id+'.webp">'+n
-      const bubble=event?'<span class="signalPin relayPin'+(s.awake?' warning':'')+'"><img src="./'+event.card+'.svg" alt="">'+(s.awake?'抵抗':'布防')+'</span>':
-        freight?'<span class="signalPin freightPin">'+badge('gearCrate',Math.ceil(s.shipment.left))+'</span>':''
-      const stat=[event?'支援 · '+event.label+' · '+event.effect:'',care?'待救助 '+hurt.length:'',freight?'祭品在途 · '+Math.ceil(s.shipment.left)+' 时':'',supply?'补给 '+Math.ceil(supply.left)+'时':'',site.gate?'门':'',site.enemy>0?'敌 '+site.enemy:'',target?'目标':''].filter(Boolean).join(' · ')
-      const threat=danger?'<span class="signalPin danger threatPin">'+(site.gate?badge('gearGate'):'')+(site.enemy?badge('enemy',site.enemy):'')+'</span>':''
+      const star='<img class="goalStar" alt="" src="./target.webp">'
+      const post=target&&postStatus(s,id)
+      const field=lead?.open&&lead.city===id?lead:null
+      const extra=event?badge('gearShield'):field||post&&id==='boston'?badge('gearLens'):post&&id==='london'?badge('gearShield'):
+        freight?badge('gearCrate',Math.ceil(s.shipment.left)):''
+      const bubble=target?'<span class="signalPin'+(event?' relayPin'+(s.awake?' warning':''):'')+'">'+star+extra+'</span>':''
+      const warning=s.threat?.city===id?s.threat:null
+      const left=threatRemaining(s)
+      const stat=[post,warning?left+' 小时后 · '+warning.effect:'',field?.label,event?'支援 · '+event.label+' · '+event.effect:'',care?'待救助 '+hurt.length:'',freight?'祭品在途 · '+Math.ceil(s.shipment.left)+' 时':'',supply?'补给 '+Math.ceil(supply.left)+'时':'',site.gate?'门':'',site.enemy>0?'敌 '+site.enemy:'',target?'目标':''].filter(Boolean).join(' · ')
+      const threat=warning?'<span class="signalPin danger threatPin omen'+(left<=8?' imminent':'')+'">'+(site.gate?badge('gearGate'):'')+badge('enemy',site.enemy)+badge('gearBell',left)+'</span>':
+        danger?'<span class="signalPin danger threatPin">'+(site.gate?badge('gearGate'):'')+(site.enemy?badge('enemy',site.enemy):'')+'</span>':''
       const showSupply=supply&&!(care&&bubble&&threat)
       const supplyBubble=showSupply?'<span class="signalPin supplyPin">'+badge('gearCrate',Math.ceil(supply.left))+'</span>':''
-      const badges=care+bubble+threat+supplyBubble
+      const badges=id==='london'&&target?supplyBubble+care+threat+bubble:care+threat+bubble+supplyBubble
       for(const pin of btn.copies||[btn]){
         if(pin.className!==className)pin.className=className
         pin.dataset.supply=showSupply?'yes':''

@@ -1,3 +1,4 @@
+import {battleResult} from './enemies.js'
 import {durationFor} from './pace.js'
 import {cities,roles} from './data.js'
 
@@ -145,17 +146,22 @@ export function defend(s,p,cmd,log){
  }
  return true
 }
+export function incoming(s,p,r,n){
+ const t=s.sites[p.city],w=t.wave
+ const hurt=Math.max(0,(r.foe?.damage??Math.min(2,t.enemy))-n)
+ const block=Math.min(w?.wall||0,hurt)
+ const key=w?.id||p.city+'-'+(t.spawn||s.round)
+ const armor=Number(hurt>block&&!!level(p,'A1')&&p.kit.armor!==key)
+ return {loss:hurt-block-armor,block,armor,key}
+}
 export function battle(s,p,r,n,panic,log){
  const city=p.city,t=s.sites[city],w=t.wave,i=s.players.indexOf(p)
  const first=!w?.attacks.includes(i)
  let damage=n+Number(!!w&&first&&level(p,'W2')>0&&r.naturalSix)
- const hurt=Math.max(0,Math.min(2,t.enemy)-n)
- const block=Math.min(w?.wall||0,hurt)
+ const {loss,block,armor,key}=incoming(s,p,r,n)
  if(block){w.wall-=block;contribute(w,w.builder)}
- const key=w?.id||city+'-'+(t.spawn||s.round)
- const armor=Number(hurt>block&&!!level(p,'A1')&&p.kit.armor!==key)
  if(armor)p.kit.armor=key
- p.hp=Math.max(0,p.hp-hurt+block+armor);p.san-=panic
+ p.hp=Math.max(0,p.hp-loss);p.san=Math.max(0,p.san-panic)
  const hit=Math.min(t.enemy,damage)
  t.enemy-=hit
  let kills=0
@@ -164,8 +170,9 @@ export function battle(s,p,r,n,panic,log){
    if(hit)contribute(w,i)
    while(damage-->0&&w.units.length)if(--w.units[0]===0){w.units.shift();kills++}
  }else if(!t.enemy)award(s,p,'fight:'+key)
- log(s,cities[city].name+' · '+roles[p.role].name+' 造成 '+hit+' 伤害'+(w?' · 击退 '+kills+' 名':'')+
-   (t.enemy?' · 剩余韧性 '+t.enemy:' · 清场')+' · 体力 −'+(hurt-block-armor)+' 理智 −'+panic+
+ if(r.foe)log(s,cities[city].name+' · '+roles[p.role].name+' '+battleResult(r,t.enemy+hit,t.enemy,loss),t.enemy?'danger':'success')
+ else log(s,cities[city].name+' · '+roles[p.role].name+' 造成 '+hit+' 伤害'+(w?' · 击退 '+kills+' 名':'')+
+   (t.enemy?' · 剩余韧性 '+t.enemy:' · 清场')+(loss?' · 体力 −'+loss:'')+(panic?' · 理智 −'+panic:'')+
    (block+armor?' · 减伤 '+(block+armor):''),t.enemy?'danger':'success')
  if(!w)return
  Object.assign(s.logs.at(-1),{art:raidArt(s,true),wave:w.id})

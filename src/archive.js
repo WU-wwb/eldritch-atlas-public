@@ -25,3 +25,25 @@ export function archive(s,view){
  }
  return [...groups.values()].reverse()
 }
+
+// Only investigations are evidence cards. Incidental scoring events and spendable
+// reroll clues are separate. Match reveal() in acquisition order, not by title.
+export function evidenceIndex(s){
+ const logs=new Map(s.logs.map(l=>[l.id,l]))
+ const groups=['船运记录','资金账册','门的符号'].map(name=>({name,entries:[],verified:0}))
+ let inherited=null,total=0,verified=0
+ for(const e of s.evidence){
+   if(e.type!=='investigate'||!groups[e.arc])continue
+   const group=groups[e.arc]
+   const entry={...e,log:logs.get(e.logId)}
+   group.entries.push(entry)
+   total++
+   if(!e.ok)continue
+   verified++;group.verified++
+   if(!inherited&&e.arc===s.arc)inherited=entry
+ }
+ if(!s.inherited||inherited?.card!==s.inherited)inherited=null
+ const related=groups[s.arc]?.entries||[]
+ const highlights=[...related].sort((a,b)=>Number(b.ok)-Number(a.ok)).slice(0,3)
+ return {groups,total,verified,related,highlights,inherited}
+}

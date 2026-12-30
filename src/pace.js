@@ -24,5 +24,5 @@ export function durationFor(s,p,base,travel=false,spend=false){
 }
 export function preview(s,p,h,travel=false){
  const net=durationFor(s,p,h,travel)
- return net===h?hours(h):h+' → '+net+' 小时'
+ return net===h?hours(h):hours(net)+'（省 '+(h-net)+' 时）'
 }

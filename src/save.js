@@ -1,6 +1,10 @@
+import {experimental, supportsMatch} from './edition.js'
+import {enemyAt} from './enemies.js'
 // 本地存档：只保存单人练习的对局快照，读写都做版本与结构校验，坏档一律视为没有存档。
 import {goal} from './rules.js'
-export const SAVE_KEY = 'atlas-save'
+const classicKey = 'atlas-save'
+const developmentKey = 'atlas-save-expedition'
+export const SAVE_KEY = experimental ? developmentKey : classicKey
 export const SAVE_VERSION = 1
 
 export function encodeSave(record, now = Date.now()) {
@@ -19,7 +23,11 @@ export function decodeSave(raw, roles) {
   if (typeof s.time !== 'number' || !Number.isFinite(s.time)) return null
   if (typeof s.round !== 'number' || !Number.isFinite(s.round)) return null
   if (!Array.isArray(s.logs) || !Array.isArray(s.players)) return null
-  if (s.end) return null
+  if (s.end || !supportsMatch(s)) return null
+  // Old saves only recorded remaining toughness. Freeze the current case's card.
+  for(const [city,t] of Object.entries(s.sites||{})){
+    if(t?.enemy&&!t.wave&&!t.foe)t.foe=enemyAt(s,city).id
+  }
   // Older sea finales credited extra successes and shared preparations.
   if(s.live&&s.arc===0&&Array.isArray(s.progress)&&(s.awake||s.progress.length===4)){
     s.seal=Math.min(s.seal,goal(s)-1)
@@ -36,20 +44,35 @@ export function decodeSave(raw, roles) {
   }
 }
 
+// Preserve pre-split expansion saves before the classic slot is reused.
+function preserveLegacy(storage) {
+  const raw = storage.getItem(classicKey)
+  if (!raw) return
+  let state
+  try { state = JSON.parse(raw)?.state } catch { return }
+  if (!state?.mode && !state?.players?.some?.(p => p?.kit)) return
+  let key = developmentKey
+  for (let i=1; storage.getItem(key) && storage.getItem(key)!==raw; i++) key = developmentKey+'-legacy-'+i
+  if (storage.getItem(key) !== raw) storage.setItem(key, raw)
+  storage.removeItem(classicKey)
+}
+
 export function loadSave(storage, roles) {
   if (!storage) return null
-  try { return decodeSave(storage.getItem(SAVE_KEY), roles) } catch { return null }
+  try { preserveLegacy(storage); return decodeSave(storage.getItem(SAVE_KEY), roles) } catch { return null }
 }
 
 export function writeSave(storage, record, now = Date.now()) {
   if (!storage) return false
   try {
+    if (!supportsMatch(record.state)) return false
+    preserveLegacy(storage)
     storage.setItem(SAVE_KEY, encodeSave(record, now))
     return true
   } catch { return false }
 }
 
 export function clearSave(storage) {
-  if (!storage) return
-  try { storage.removeItem(SAVE_KEY) } catch {}
+  if (!storage) return false
+  try { preserveLegacy(storage); storage.removeItem(SAVE_KEY); return true } catch { return false }
 }

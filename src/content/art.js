@@ -2,7 +2,7 @@ export const images=[
  'cargo manifest sea1 sea3',
  'shipping account missing donor cult1',
  'chart stone sea2 gate1 gatefoe',
- 'crate rest sick pass cult3',
+ 'crate rest sick pass',
  'seafoe rescue',
  'cult2 cult4 cult5 cultfoe fight',
  'seal gate2 gate3 gate4 gate5 anchor',

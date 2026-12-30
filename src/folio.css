@@ -1,0 +1,108 @@
+:is(#modal,#journalBackdrop)[open][data-page=journal]{
+ --sx:max(env(safe-area-inset-left),env(safe-area-inset-right));
+ --sy:max(env(safe-area-inset-top),env(safe-area-inset-bottom));
+ width:min(96vw,176dvh,1600px,100vw - 2 * var(--sx));
+ height:min(96dvh,58vw,960px,100dvh - 2 * var(--sy));
+ margin:auto;max-width:none;max-height:none;overflow:hidden;
+ padding:0;border:0;box-shadow:none;background:transparent;
+}
+#modal[data-page=journal]::backdrop{background:#030813aa;backdrop-filter:blur(2px)}
+#journalBackdrop[open][data-page=journal]{box-shadow:0 0 0 100vmax #030813aa}
+:is(#modal,#journalBackdrop)[data-page=journal][open] .inner{height:100%;padding:0}
+:is(#modal,#journalBackdrop)[data-page=journal] .folio{
+ position:relative;width:100%;height:100%;container-type:size;isolation:isolate;color:#362414;
+ font:600 clamp(14px,1.46vw,24px)/1.4 "Noto Serif SC",serif;text-align:left;
+ &::before{content:"";position:absolute;left:0;right:0;top:max(5.5%,45px - 7.2%);bottom:-5.5%;background:url('/folio.webp') center/100% 100%;clip-path:inset(4.7% 1.5% 7.0% round 1.4cqw);z-index:2;pointer-events:none}
+ & button{cursor:pointer;color:inherit;font:inherit;border:0;border-radius:0;box-shadow:none;background:none;padding:0;letter-spacing:0;margin:0;min-height:40px;text-shadow:none}
+ & button:focus-visible{outline:2px solid #ab6627;outline-offset:-2px}
+ & nav{display:flex;align-items:flex-end;gap:clamp(3px,.5cqw,8px);position:absolute;left:5.5%;bottom:calc(100% - max(45px,12.7%));z-index:1}
+ & nav button{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;
+  height:clamp(34px,9.7cqh,67px);min-height:0;padding:0 clamp(7px,1.25cqw,20px) 2.5cqh;
+  border-radius:.46em .46em 0 0;border:1px solid #9e7d52b0;border-bottom:0;
+  font-size:clamp(12.5px,1.36cqw,20px);letter-spacing:.03em;color:#362212;text-shadow:0 1px 0 #fff5d866;
+  background:linear-gradient(180deg,#fff3d238,#0000 32%,#1e0c0355 78%,#0e0501b8),url('/folio-tab-idle.webp') center/cover;
+  box-shadow:inset 0 1px 0 #fff6dd80,inset 0 -10px 10px -4px #180902cc,0 -2px 6px #00000055;
+  transition:filter .15s,height .15s;
+ }
+ & nav [aria-pressed=true]{
+  height:clamp(39px,11.2cqh,77px);color:#ffefc8;border-color:#d6ac69a8;text-shadow:0 1px 2px #1c0802;
+  background:linear-gradient(180deg,#ffdfa426,#0000 34%,#1906024d 80%,#0b0301b8),url('/folio-tab-active.webp') center/cover;
+  box-shadow:inset 0 1px 0 #ffe6b85c,inset 0 -10px 10px -4px #130401d0,0 -3px 8px #00000066;
+ }
+ & nav button:not(:disabled):hover{filter:brightness(1.08)}
+ & nav button:disabled{
+  height:clamp(31px,8.8cqh,61px);color:#c7b093;border-color:#6b533a88;text-shadow:0 1px 1px #1e100799;
+  background:linear-gradient(180deg,#2c1c1070,#1a0e06a8 84%,#0c0502cc),url('/folio-tab-dim.webp') center/cover;
+  box-shadow:inset 0 1px 0 #dec29a28,inset 0 -10px 10px -4px #120802cc,0 -2px 4px #00000044;
+  filter:none;opacity:1;cursor:default;
+ }
+ & .bookClose{
+  position:absolute;right:5.5%;bottom:calc(100% - max(45px,12.7%));z-index:1;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;
+  height:clamp(36px,10cqh,69px);min-height:0;padding:0 clamp(10px,1.4cqw,22px) 2.5cqh;
+  border-radius:.46em .46em 0 0;border:1px solid #c99d58b8;border-bottom:0;
+  font-size:clamp(12.5px,1.32cqw,19px);letter-spacing:.04em;color:#f8dfb0;text-shadow:0 1px 2px #160702;
+  background:linear-gradient(180deg,#ffe0a81c,#0000 32%,#18060255 80%,#0b0301bd),url('/folio-tab-close.webp') center/cover;
+  box-shadow:inset 0 1px 0 #ffdba04a,inset 0 -10px 10px -4px #140501d4,0 -2px 6px #0000005c;
+  transition:filter .15s;
+ }
+ & .bookClose:hover{filter:brightness(1.12)}
+ & :is(.bookLeft,.bookRight){position:absolute;top:max(50px,14.2%);bottom:6.2%;width:38.5%;display:flex;flex-direction:column;min-height:0;z-index:3}
+ & .bookLeft{left:6.8%;overflow:auto}
+ & .bookRight{right:6.8%}
+ & :is(.bookLeft,.reading){overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#88643d88 transparent;touch-action:pan-y;padding-right:3px}
+ & .reading{flex:1;overflow:auto;min-height:0;overflow-anchor:none}
+ & .reading:has(+footer button:last-child:enabled){
+  mask-image:linear-gradient(#000 calc(100% - 1.6em),transparent)
+ }
+ & :is(h2,h3,h4,p,figure,small){margin:0;padding:0;color:inherit;text-align:left;letter-spacing:.04em;border:none;text-shadow:none;font:inherit}
+ & h2{font-size:clamp(20px,2.75cqw,48px);letter-spacing:.08em}
+ & .bookLeft h2{padding-bottom:.8cqh;border-bottom:3px double #65432770;margin-bottom:1.4cqh}
+ & small{font-size:.89em;color:#74512e}
+ & figure{position:relative;transform:rotate(-2deg);margin:1.8cqh 0 2.2cqh;padding:.55cqw;background:linear-gradient(135deg,#e6d2ae,#fff7db 48%,#d4bd97);box-shadow:.1cqw .28cqw .6cqw #301c0699;height:clamp(105px,34cqh,260px);min-height:0}
+ & figure img{width:100%;height:100%;display:block;object-fit:cover;filter:sepia(.24)}
+ & figure:before,& figure:after{content:"";position:absolute;width:clamp(16px,2.2cqw,30px);height:clamp(16px,2.2cqw,30px);background:linear-gradient(140deg,#67411f,#321e13);z-index:1}
+ & figure:before{left:0;top:0;clip-path:polygon(0 0,100% 0,0 100%)}
+ & figure:after{bottom:0;right:0;clip-path:polygon(100% 100%,100% 0,0 100%)}
+ &.revealed figure{height:clamp(66px,20cqh,155px);margin:1.1cqh 0 1.4cqh}
+ &.revealed .bookLeft h2{font-size:clamp(18px,2.1cqw,34px);padding-bottom:.55cqh;margin-bottom:.9cqh}
+ & .caseProgress{color:#802b18;font-size:1.09em}
+ & .caseDeadline{display:block}
+ & .caseNote{margin-top:.45em;line-height:1.6}
+ & p{margin:.22em 0;line-height:1.5;overflow-wrap:anywhere}
+ & :is(header,footer){display:flex;align-items:center;gap:1em}
+ & header{padding-bottom:1cqh;border-bottom:3px double #65432798}
+ & header h2{font-size:clamp(18px,2.25cqw,42px)}
+ & header strong{position:relative;transform:rotate(8deg);color:#962b18;padding:.18em .63em;letter-spacing:.13em}
+ & footer{justify-content:space-between;border-top:1px solid #69442175;font-size:.94em;gap:0}
+ & footer button{color:#70391f;padding:0 .3em}
+ & footer button:disabled{opacity:.42}
+ & footer.single button{visibility:hidden;pointer-events:none}
+ & .reading :is(h3,h4){font-size:1.08em;margin:.45em 0;color:#76351c}
+ & :is(.evidenceRows>*,.files button){width:100%;display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;align-items:center;gap:.2em .3em;text-align:left;padding:.34em .38em;min-height:36px;border-bottom:1px solid #60401c55;overflow-wrap:anywhere}
+ & .evidenceRows span{color:#694522;font-size:.91em}
+ & .evidenceRows small{grid-column:2}
+ & .evidenceRows svg.evidenceSeal{grid-area:1/3/3/4;width:2.45em;height:auto;margin:0}
+ & .files button{grid-template-columns:1fr}
+ & .files button span{grid-area:auto;color:#6e4427;font-size:.92em}
+ & .reading button:hover{background:#9757261c}
+ & .casePlaces{display:flex;flex-wrap:wrap;gap:.25em .4em;margin-top:.25em}
+ & .bookLeft button{display:inline-flex;align-items:center;gap:.22em;color:#68311b;text-decoration:underline;text-underline-offset:4px}
+ & .bookLeft .casePlaces button{padding:.14em .5em;min-height:32px;border-radius:.24em;background:#8c5c2e14;border:1px solid #7a4b2540;text-decoration:none}
+ & .bookLeft .casePlaces button:hover{background:#8c5c2e28}
+ & .bookLeft svg{width:1em}
+ & .report{background:none;color:#782717;padding:0;margin:.4em 0;border:none}
+ & .prose{font:inherit;line-height:1.65}
+}
+@media(max-height:410px){
+ :is(#modal,#journalBackdrop)[data-page=journal] .folio.revealed figure{height:clamp(42px,15cqh,60px)}
+ :is(#modal,#journalBackdrop)[data-page=journal] .folio.revealed .bookLeft{mask-image:linear-gradient(#000 calc(100% - 1.15em),transparent);padding-bottom:1.15em}
+}
+@media(pointer:coarse){
+ :is(#modal,#journalBackdrop)[data-page=journal] .folio button[data-ui]{min-height:44px}
+ :is(#modal,#journalBackdrop)[data-page=journal] .folio nav button:not([aria-pressed=true]){min-height:38px}
+ :is(#modal,#journalBackdrop)[data-page=journal] .folio nav button:not([aria-pressed=true])::after{content:"";position:absolute;inset:-6px 0 0}
+ :is(#modal,#journalBackdrop)[data-page=journal] .folio nav [aria-pressed=true],
+ :is(#modal,#journalBackdrop)[data-page=journal] .folio .bookClose{min-height:44px}
+ :is(#modal,#journalBackdrop)[data-page=journal] .folio .bookLeft .casePlaces button{min-height:44px}
+}

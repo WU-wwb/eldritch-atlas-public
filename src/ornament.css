@@ -7,7 +7,7 @@ body button,body h2,body h3,body h4,body .brand,#modal[data-page=title] h2,.cloc
 #modal .start button{font-size:20px;letter-spacing:5px;border-width:6px 48px;height:58px;margin:0}
 #modal .start{gap:14px}
 body button.prime,#modal button.prime,#modal .start button.prime,body button.command.prime{--tile:url('../public/plate0.webp')!important;color:#35200d!important}
-body button:is([data-ui=leave],[data-ui=traitor],[data-ui=quit]){--tile:url('../public/plate2.webp')!important}
+body button:is([data-ui=leave],[data-ui=traitor],[data-ui=quit],[data-ui=discardNow],[data-ui=overwriteNow]){--tile:url('../public/plate2.webp')!important}
 body button:is([data-ui=help],[data-ui=sound],[data-ui=reconnect],.online){--tile:url('../public/plate3.webp')!important}
 body button:not(:disabled):hover{filter:brightness(1.19)}
 body button:not(:disabled):active{transform:translateY(1px)}
@@ -37,7 +37,7 @@ body button:not(:disabled):active{transform:translateY(1px)}
 @media(max-width:1000px){#bar .brand{display:none}#dock .choices .command{border-inline-width:7px;font-size:12px}#bar .clock{gap:6px}}
 @media(max-width:680px){#modal .grid{grid-template-columns:repeat(3,1fr)}#modal:is([data-page=online],[data-page=roles]){padding:16px}#modal .profile{gap:9px}.profile img{width:24%}#bar .clock strong{display:none}}
 :root{--binding:url('../public/binding.webp');--paper:#f1e4ca;--fade:#c3c3cf;--line:#ae8c535e;--gold:#efcb89}
-#table .frame,#table #bar,#table #dock,#modal:is([data-page=menu],[data-page=roles],[data-page=online],[data-page=help],[data-page=bag],[data-page=history],[data-page^=player],[data-page=roll],[data-page=betray]){
+#table .frame,#table #bar,#table #dock,#modal:is([data-page=menu],[data-page=discard],[data-page=overwrite],[data-page=roles],[data-page=online],[data-page=help],[data-page=bag],[data-page=history],[data-page^=player],[data-page=roll],[data-page=betray]){
  background:#101326;border:solid transparent;border-width:16px 18px;border-image:var(--binding) 116 146 fill stretch;box-shadow:0 5px 18px #01041288;color:var(--paper);border-radius:0}
 #table .frame{padding:0 0 3px}
 #table #bar,#table #dock{border-width:10px 18px;padding:0 12px}

@@ -3,7 +3,8 @@ import {fieldwork} from './content/fieldwork.js'
 import seaJobs from '../design/build/seaJobs.json' with {type:'json'}
 import gates from '../design/build/gates.json' with {type:'json'}
 import support from '../design/build/support.json' with {type:'json'}
-import book from '../design/draft08/copy.json'
+import book from '../design/draft08/copy.json' with {type:'json'}
+import {images} from './content/art.js'
 export const cards=Object.fromEntries(book.cards.concat(seaJobs,support,gates,fieldwork,threats).map(c=>[c.id,c]))
 cards.seafoe.image='seaWatch.webp'
 cards.gateLondon={
@@ -13,17 +14,7 @@ cards.gateLondon={
  fail:'撑条滑出了凹槽。木匠扶住门楣，叫人再取一根长些的来。'
 }
 cards.gate5={...cards.gate5,place:'tokyo',action:'收绳闭门'}
-const images=[
- 'cargo manifest sea1 sea3',
- 'shipping account missing donor cult1',
- 'chart stone sea2 gate1 gatefoe',
- 'crate rest sick pass cult3',
- 'seafoe rescue',
- 'cult2 cult4 cult5 cultfoe fight',
- 'seal gate2 gate3 gate4 gate5 anchor',
- 'logbook',
- 'bearing sea4 sea5'
-]
+cards.cult3.image='escort.webp'
 export function illustration(id){
  if(/^raid[0-7]$/.test(id))return '<img class="scene raid" alt="" src="./'+id+'.webp">'
  if(cards[id]?.image)return '<img class="scene" alt="" src="./'+cards[id].image+'">'

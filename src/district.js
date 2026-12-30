@@ -15,7 +15,7 @@ export function sockets(p){
 export function equipment(p,bag){
  const k=p.kit
  const label=k.find?'收取遗物':'整备 · '+k.merit
- return '<section class="belt"><div><button data-ui="armory" class="supplyDesk">'+label+'</button>'+sockets(p)+'</div><div><button data-ui="bag">随身物品 · '+p.items.length+'</button>'+bag.slice(0,4).join('')+'</div></section>'
+ return '<section class="belt"><div><button data-ui="armory" class="supplyDesk">'+label+'</button>'+sockets(p)+'</div><div><button data-ui="bag">背包 · '+p.items.length+'</button>'+bag.slice(0,4).join('')+'</div></section>'
 }
 export function district(s,i,id){
  const w=s.sites[id].wave

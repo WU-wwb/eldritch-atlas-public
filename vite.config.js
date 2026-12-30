@@ -1,3 +1,4 @@
+import {experimental} from './src/edition.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import {defineConfig, loadEnv} from 'vite'
@@ -49,6 +50,7 @@ function publicManifest(env, outDir, publicDir){
 }
 
 export default defineConfig(({mode,command})=>{
+  if(experimental && command==='build' && (mode==='public'||mode==='ohmygame'))throw new Error('远征开发版仅供内部试玩，请从 main 构建发行版')
   const env={...loadEnv(mode,process.cwd(),''),...process.env}
   const publicBuild=mode==='public'&&command==='build'
   return {

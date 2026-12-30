@@ -3,7 +3,7 @@
     "id": "cargo",
     "arc": 0,
     "skill": "观察",
-    "port": false,
+    "location": -1,
     "fixed": false,
     "loss": "delay",
     "amount": 2
@@ -12,7 +12,7 @@
     "id": "logbook",
     "arc": 0,
     "skill": "观察",
-    "port": false,
+    "location": -1,
     "fixed": false,
     "loss": "delay",
     "amount": 2
@@ -21,7 +21,7 @@
     "id": "manifest",
     "arc": 1,
     "skill": "影响",
-    "port": false,
+    "location": -1,
     "fixed": false,
     "loss": "-",
     "amount": 0
@@ -30,7 +30,7 @@
     "id": "bearing",
     "arc": 2,
     "skill": "意志",
-    "port": true,
+    "location": 0,
     "fixed": false,
     "loss": "san",
     "amount": -1
@@ -39,7 +39,7 @@
     "id": "shipping",
     "arc": 0,
     "skill": "影响",
-    "port": false,
+    "location": -1,
     "fixed": false,
     "loss": "-",
     "amount": 0
@@ -48,7 +48,7 @@
     "id": "account",
     "arc": 1,
     "skill": "观察",
-    "port": false,
+    "location": -1,
     "fixed": false,
     "loss": "delay",
     "amount": 2
@@ -57,7 +57,7 @@
     "id": "missing",
     "arc": 1,
     "skill": "观察",
-    "port": false,
+    "location": -1,
     "fixed": false,
     "loss": "san",
     "amount": -1
@@ -66,7 +66,7 @@
     "id": "chart",
     "arc": 2,
     "skill": "学识",
-    "port": false,
+    "location": -1,
     "fixed": false,
     "loss": "delay",
     "amount": 2
@@ -75,7 +75,7 @@
     "id": "donor",
     "arc": 1,
     "skill": "影响",
-    "port": false,
+    "location": -1,
     "fixed": false,
     "loss": "delay",
     "amount": 2
@@ -84,7 +84,7 @@
     "id": "stone",
     "arc": 2,
     "skill": "学识",
-    "port": false,
+    "location": -1,
     "fixed": false,
     "loss": "san",
     "amount": -1
@@ -93,7 +93,7 @@
     "id": "winch",
     "arc": 0,
     "skill": "力量",
-    "port": false,
+    "location": -1,
     "fixed": true,
     "loss": "hp",
     "amount": -1
@@ -102,7 +102,7 @@
     "id": "negatives",
     "arc": 0,
     "skill": "观察",
-    "port": false,
+    "location": -1,
     "fixed": true,
     "loss": "-",
     "amount": 0
@@ -111,7 +111,7 @@
     "id": "usher",
     "arc": 1,
     "skill": "影响",
-    "port": false,
+    "location": -1,
     "fixed": true,
     "loss": "delay",
     "amount": 2
@@ -120,7 +120,7 @@
     "id": "lift",
     "arc": 1,
     "skill": "力量",
-    "port": false,
+    "location": -1,
     "fixed": true,
     "loss": "hp",
     "amount": -1
@@ -129,7 +129,7 @@
     "id": "switchboard",
     "arc": 2,
     "skill": "意志",
-    "port": false,
+    "location": -1,
     "fixed": true,
     "loss": "san",
     "amount": -1
@@ -138,9 +138,90 @@
     "id": "transit",
     "arc": 2,
     "skill": "学识",
-    "port": false,
+    "location": -1,
     "fixed": true,
     "loss": "delay",
     "amount": 2
+  },
+  {
+    "id": "soundings",
+    "arc": 0,
+    "skill": "学识",
+    "location": 2,
+    "fixed": true,
+    "loss": "delay",
+    "amount": 2
+  },
+  {
+    "id": "valve",
+    "arc": 0,
+    "skill": "力量",
+    "location": 0,
+    "fixed": true,
+    "loss": "hp",
+    "amount": -1
+  },
+  {
+    "id": "watchbell",
+    "arc": 0,
+    "skill": "意志",
+    "location": -1,
+    "fixed": true,
+    "loss": "san",
+    "amount": -1
+  },
+  {
+    "id": "erratum",
+    "arc": 1,
+    "skill": "影响",
+    "location": 1,
+    "fixed": true,
+    "loss": "delay",
+    "amount": 2
+  },
+  {
+    "id": "counterweight",
+    "arc": 1,
+    "skill": "力量",
+    "location": -1,
+    "fixed": true,
+    "loss": "hp",
+    "amount": -1
+  },
+  {
+    "id": "rehearsal",
+    "arc": 1,
+    "skill": "意志",
+    "location": -1,
+    "fixed": true,
+    "loss": "san",
+    "amount": -1
+  },
+  {
+    "id": "meridian",
+    "arc": 2,
+    "skill": "学识",
+    "location": 2,
+    "fixed": true,
+    "loss": "delay",
+    "amount": 2
+  },
+  {
+    "id": "plaster",
+    "arc": 2,
+    "skill": "力量",
+    "location": -1,
+    "fixed": true,
+    "loss": "hp",
+    "amount": -1
+  },
+  {
+    "id": "extension",
+    "arc": 2,
+    "skill": "意志",
+    "location": 1,
+    "fixed": true,
+    "loss": "san",
+    "amount": -1
   }
 ]

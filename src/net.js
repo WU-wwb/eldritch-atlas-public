@@ -1,9 +1,9 @@
+import {lobbyVersion as rulesVersion, playableMode, supportsMatch} from './edition.js'
 import {difficultyId} from './data.js'
 import {init} from './ohmygame/client.js'
 import {createMultiplayerClient} from './ohmygame/multiplayer.js'
 import rules from '../server/rules.ts'
 
-const rulesVersion=14
 const validRole = n => Number.isInteger(n) && n >= 0 && n < 6
 
 // Lobby choices are only hints. Each seat submits its own role to the
@@ -63,14 +63,20 @@ export async function openNet(onUpdate, onError) {
     onCommandResult(result){ if(!result.accepted) onError(result.error?.message || '房间操作未获批准') },
     onMessage(from,message){
       if(!validRole(message.role)) return
-      choices.set(from,{version:message.version,mode:[0,1,2].includes(message.mode)?message.mode:0,difficulty:difficultyId(message.difficulty),fill:[3,4,5,6].includes(message.fill)?message.fill:0,role:message.role, confirmed:message.confirmed===true, betrayal:message.betrayal===true})
+      choices.set(from,{version:message.version,mode:playableMode(message.mode),difficulty:difficultyId(message.difficulty),fill:[3,4,5,6].includes(message.fill)?message.fill:0,role:message.role, confirmed:message.confirmed===true, betrayal:message.betrayal===true})
       if(message.hello===true) announce()
       else update()
     },
     onSnapshot(snapshot){
+      if(!supportsMatch(snapshot.state.game?.match)){
+        reset()
+        client.leave().catch(error)
+        onError('该房间使用其他版本的规则，请重新建房')
+        return
+      }
       state=snapshot.state
       if(state.game?.match)difficulty=difficultyId(state.game.match.difficulty)
-      if(state.game?.match)mode=[0,1,2].includes(state.game.mode)?state.game.mode:0
+      if(state.game?.match)mode=playableMode(state.game.mode)
       code=client.roomCode || code
       if(state.phase!=='playing') requested=false
       else if(!state.game?.match && !requested && id) {
@@ -100,7 +106,7 @@ export async function openNet(onUpdate, onError) {
   return {
     create:safely((name,n,enable=false,size=0,level=1,expansion=0,config={})=>{
       idle=config
-      mode=[0,1,2].includes(expansion)?expansion:0
+      mode=playableMode(expansion)
       difficulty=difficultyId(level)
       fill=size
       betrayal=!!enable

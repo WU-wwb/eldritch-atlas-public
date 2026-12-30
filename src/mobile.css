@@ -156,20 +156,9 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
 /* 手机端地图气泡：按比例缩小，与城市徽章保持同一视觉尺度 */
 @media (pointer: coarse), (max-width: 780px), (orientation: landscape) and (max-height: 520px) {
-  #table .ea-atlas .ea-pin .ea-site :is(.signalPin, .carePin) {
-    min-height: calc(29px * var(--pin-size, 1));
-    min-width: calc(30px * var(--pin-size, 1));
-    font-size: calc(10px * var(--pin-size, 1));
-    line-height: 1;
-    border-radius: calc(14px * var(--pin-size, 1));
-    gap: calc(2px * var(--pin-size, 1));
-    padding: 0 calc(3px * var(--pin-size, 1));
-  }
-  #table .ea-atlas .ea-pin .ea-site img {
-    width: calc(19px * var(--pin-size, 1));
-    height: calc(19px * var(--pin-size, 1));
-  }
-  #table .ea-atlas .ea-pin .ea-site .threatPin { gap: calc(2px * var(--pin-size, 1)); }
   #table .ea-atlas .ea-pin .ea-badge { width: 31px; height: 31px; }
   #table .ea-atlas .ea-pin .ea-badge svg { width: 15px; height: 15px; }
+}
+@media (orientation:landscape) and (max-width:740px){
+  #table #right, #table #right:not(.folded){width:114px}
 }

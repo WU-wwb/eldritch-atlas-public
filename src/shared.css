@@ -33,16 +33,6 @@
 }
 #table #dock .choices button:disabled,#modal .orders button:disabled{filter:grayscale(.75);opacity:.62}
 #table #dock .choices [data-kind=fight]:enabled:not([aria-disabled=true]){filter:drop-shadow(0 0 4px #c95635);box-shadow:0 0 0 1px #d68955}
-#table .ea-atlas .ea-pin .ea-site :is(.signalPin,.carePin){
- min-height:calc(36px * var(--pin-size,1));min-width:calc(42px * var(--pin-size,1));
- border-radius:18px;padding:0 6px;font-size:calc(13px * var(--pin-size,1));line-height:1;cursor:pointer;white-space:nowrap;
- background:#163a38;box-shadow:inset 0 0 0 1px #86c5b099,0 2px 5px #06111bd9;color:#f9ebc9
-}
-#table .ea-atlas .ea-pin .ea-site :is(.signalPin.danger,.carePin.urgent){background:#621f26;box-shadow:inset 0 0 0 1px #e49472,0 2px 5px #06111bd9,0 0 10px #d2452055}
-#table .ea-atlas .ea-pin .ea-site .warning{background:#52381f;box-shadow:inset 0 0 0 1px #e6b86b,0 2px 5px #06111bd9}
-#table .ea-atlas .ea-pin[data-supply=yes] .ea-site .supplyPin{background:#103d32;box-shadow:inset 0 0 0 1px #90db9b,0 2px 5px #06111bd9;color:#c9ffcf}
-#table .ea-atlas .ea-pin .ea-site :is(.signalPin,.carePin):hover{filter:brightness(1.4)}
-#table .ea-atlas .ea-pin .ea-site img{margin:0;width:calc(26px * var(--pin-size,1));height:calc(26px * var(--pin-size,1))}
 @media(max-width:980px){
  #table #dock .portrait,#table #dock .gauge span{display:none}
  #table #dock .choices{gap:3px}
@@ -95,9 +85,4 @@
 }
 
 :is(#table,#modal) button.command[aria-disabled=true]{filter:grayscale(.85);opacity:.62;cursor:not-allowed;pointer-events:auto}
-#table .ea-pin[data-city=london].is-goal .ea-site:not(:empty){translate:calc(-50% - 20px * var(--pin-size,1)) calc(-53px * var(--pin-size,1))}
-#table .ea-pin[data-city=boston] .ea-site:not(:empty){translate:max(0px,calc(50% - 18px * var(--pin-size,1))) 0}
-#table .ea-pin[data-city=sf] .ea-site:not(:empty){translate:min(0px,calc(18px * var(--pin-size,1) - 50%)) 0}
-#table .ea-pin[data-city=sydney].is-goal .ea-site:not(:empty){translate:calc(50% + 18px * var(--pin-size,1)) calc(-46px * var(--pin-size,1))}
-#table .ea-pin[data-city=sf].is-goal .ea-site:not(:empty){translate:calc(-50% - 19px * var(--pin-size,1)) calc(-48px * var(--pin-size,1))}
 #table .ea-site .threatPin{display:inline-flex;align-items:center;gap:2px}

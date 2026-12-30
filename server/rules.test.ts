@@ -1,3 +1,4 @@
+import {experimental} from '../src/edition.js'
 import assert from 'node:assert/strict'
 import {simulateRoom,test} from '../src/ohmygame/testing.js'
 import rules from './rules'
@@ -178,5 +179,66 @@ test('automatic local cooperation without consuming ally time',()=>{
  assert.equal(b.roll!.dice.length,expected)
  r.action('captain',{type:'assist',who:1}).tick()
  assert.equal(r.game!.match!.players[1].roll!.dice.length,expected)
+ assert.deepEqual(r.view('captain'),r.view('reporter'))
+})
+
+test('fear and strength commands remain separate across network ticks',()=>{
+ const r=lobby().start()
+ r.action('captain',{type:'seat',role:0}).action('reporter',{type:'seat',role:1}).tick()
+ const room=r.game!,s=room.match!,p=s.players[0]
+ Object.assign(s.sites[p.city],{enemy:2,foe:'seafoe'})
+ const send=(type:string,phase?:string)=>{
+   const action=rules.action!({type,phase},'captain')
+   rules.tick(room,{connected:['captain','reporter']} as any,{},0.1,[{playerId:'captain',action}])
+ }
+ send('fight')
+ assert.equal(p.roll?.phase,'fear')
+ p.roll!.dice.fill(1)
+ send('reroll','fear')
+ send('confirm','fear')
+ assert.equal(p.roll?.phase,'strength')
+ p.roll!.dice.fill(1)
+ send('reroll','fear')
+ assert.equal(p.clues,1)
+ send('reroll','strength')
+ assert.equal(p.clues,0)
+ send('confirm','strength')
+ assert.equal(p.roll,null)
+})
+
+test('express travel validates the pass and charges once on the server',()=>{
+ const r=lobby().start()
+ r.action('captain',{type:'seat',role:0}).action('reporter',{type:'seat',role:1}).tick()
+ assert.throws(()=>r.action('reporter',{type:'move',item:'medkit',to:'sf'}))
+ r.action('reporter',{type:'move',item:'ticket',to:'sf'}).tick()
+ const p=r.game!.match!.players[1]
+ assert.equal(p.busy?.total,6)
+ assert.equal(p.items.includes('ticket'),false)
+ assert.deepEqual(r.view('captain'),r.view('reporter'))
+})
+
+test('room creation enforces the edition even for a custom seat request',()=>{
+  for(const mode of [1,2]){
+    const r=lobby().start()
+    const request=()=>r.action('captain',{type:'seat',role:0,mode})
+    if(!experimental){
+      assert.throws(request)
+      for(const type of ['guard','build','equip'])assert.throws(()=>r.action('captain',{type,item:'W1',to:'london'}))
+      r.action('captain',{type:'seat',role:0})
+    }else request()
+    r.action('reporter',{type:'seat',role:1}).tick()
+    assert.equal(r.game!.mode,experimental?mode:0)
+    assert.equal(!!(r.game!.match as any).players[0].kit,experimental)
+  }
+})
+
+test('only the first seat to start investigating can claim a city this crisis',()=>{
+ const r=lobby().start()
+ r.action('captain',{type:'seat',role:0}).action('reporter',{type:'seat',role:1}).tick()
+ r.action('captain',{type:'move',to:'london'}).advance(8200)
+ r.action('reporter',{type:'investigate'}).action('captain',{type:'investigate'}).tick()
+ const s=r.game!.match!
+ assert.equal(s.players.filter(p=>p.roll?.type==='investigate').length,1)
+ assert.equal(s.sites.london.checked,s.round)
  assert.deepEqual(r.view('captain'),r.view('reporter'))
 })

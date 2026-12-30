@@ -1,3 +1,24 @@
 {
-  "version": 1
+  "version": 1,
+  "account": {
+    "issuer": "http://127.0.0.1:43139"
+  },
+  "cloud": {
+    "serverUrl": "http://127.0.0.1:43139/",
+    "gameId": "f71225a1-9653-4497-9957-f99ddaaff506"
+  },
+  "multiplayer": {
+    "enabled": true,
+    "mode": "realtime",
+    "gameId": "f71225a1-9653-4497-9957-f99ddaaff506",
+    "deploymentId": "local-lockstep-100ms-6p-v1",
+    "protocolVersion": 1,
+    "serverUrl": "http://127.0.0.1:43139",
+    "authPolicy": "anonymous",
+    "roomPolicy": "invite-or-public",
+    "maxClients": 6,
+    "reconnectSeconds": 120,
+    "adapterId": "lockstep",
+    "tickMs": 100
+  }
 }

@@ -1,0 +1,59 @@
+#modal[data-page=roll][open]{
+ height:fit-content;max-height:94dvh;text-align:center;
+ --roll-gold:#f2d393;
+}
+#modal[data-page=roll] .inner{height:auto;max-height:calc(94dvh - 90px);grid-template-rows:auto minmax(0,auto) auto}
+#modal[data-page=roll] h2{margin:0;padding:6px 0 12px}
+#modal[data-page=roll] #deadline{font-size:14px;margin-left:12px;letter-spacing:0}
+#modal[data-page=roll] .pageBody{scrollbar-gutter:auto}
+#modal[data-page=roll] .rollHead,
+#modal[data-page=roll] .rollResult{
+ display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+ gap:5px 18px;font-size:18px;line-height:1.45;color:#f0e1cd
+}
+#modal[data-page=roll] .rollHead .scene{
+ width:78px;height:50px;object-fit:cover;border:1px solid #ba9659;margin:0;box-shadow:0 0 0 2px #261d17;
+}
+#modal[data-page=roll] .pageBody .dice{
+ margin:16px auto;padding:26px 0;gap:18px;perspective:none;
+ background:radial-gradient(ellipse,#302d3c,#090b19);border-block:3px double #9d7d4a
+}
+#modal[data-page=roll] .cube.hit>div{box-shadow:inset 0 0 0 2px #986124,0 0 13px #ffca665c}
+#modal[data-page=roll] .rollResult b{font-size:21px;color:var(--roll-gold)}
+#modal[data-page=roll] .rollResult span{display:inline-flex;align-items:center;gap:5px}
+#modal[data-page=roll] .rollResult img{width:26px;height:26px;object-fit:contain}
+#modal[data-page=roll] .rollResult.critical span{color:#ffac96}
+#modal[data-page=roll] .rollDetails{font-size:15px;color:#d9c5a1;line-height:1.6}
+#modal[data-page=roll] summary{cursor:pointer;list-style:none;padding:10px}
+#modal[data-page=roll] summary::-webkit-details-marker{display:none}
+#modal[data-page=roll] summary::before{content:'＋ ' }
+#modal[data-page=roll] details[open] summary::before{content:'− '}
+#modal[data-page=roll] .pageActions{padding:8px 0 2px}
+@media(max-height:500px){
+ #modal[data-page=roll] .inner{max-height:calc(94dvh - 54px)}
+ #modal[data-page=roll] .rollHead .scene{height:34px;width:54px}
+ #modal[data-page=roll] .pageBody .dice{gap:11px;padding:13px 0;margin:8px auto}
+ #modal[data-page=roll] :is(.rollHead,.rollResult,.rollResult b){font-size:16px}
+ #modal[data-page=roll] summary{padding:5px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #modal[data-page=roll] .rollResult img{animation:vitalLoss .55s .55s ease-out}
+ #modal[data-page=roll]:has(.cube.hit.cast) .rollHead.strike img{animation:impact .3s .7s ease-out}
+}
+@keyframes vitalLoss{40%{filter:brightness(1.8);transform:scale(1.22)}}
+@keyframes impact{35%{filter:brightness(1.5);transform:translateX(-3px)}75%{transform:translateX(2px)}}
+#modal[data-page=roll] #error:empty{display:none}
+@media(max-height:500px){
+ #modal[data-page=roll] h2{padding:0 0 5px}
+ #modal[data-page=roll] .pageActions{padding:4px 0 0;min-height:52px}
+ #modal[data-page=roll] .pageBody{padding:3px 0}
+}
+@media(prefers-reduced-motion:no-preference){
+ #modal[data-page=roll] .cube.cast{animation-name:trayRoll;animation-duration:.57s}
+}
+@keyframes trayRoll{
+ 0%{transform:translate(-6px,-6px) scale(.76) rotateX(545deg) rotateY(420deg) var(--turn)}
+ 45%{transform:translate(-3px,3px) scale(.88) rotateX(215deg) rotateY(160deg) var(--turn)}
+ 72%{transform:translate(0,-4px) scale(.92) rotateX(74deg) rotateY(52deg) var(--turn)}
+ 100%{transform:translate(0) scale(1) rotateX(0deg) rotateY(0deg) var(--turn)}
+}

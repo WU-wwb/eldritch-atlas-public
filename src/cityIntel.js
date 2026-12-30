@@ -12,18 +12,20 @@ export function district(s,i,id,{lead="",details=[],notices=[]}={}){
  const describe=a=>{
    const type=a.cmd.type,h=['rescue','relay'].includes(type)?0:durations[type]
    const left=type==='supply'?s.caches.find(c=>c.city===id)?.left:null
-   return '<div class="intelRow"><b>'+a.label+'</b><span>'+(h?preview(s,p,h)+' · ':'')+a.desc+(left!=null?' · 剩余 '+Math.ceil(left)+' 时':'')+(a.disabled?' · '+a.disabled:'')+'</span></div>'
+   if(type==='investigate'&&s.live&&a.disabled)return '<div class="intelRow"><b>调查</b><span>'+a.disabled+' · 下次危机刷新</span></div>'
+   const tag={fieldwork:'考察 · ',focus:'协作 · ',ward:'协作 · ',rally:'协作 · ',relay:'支援 · '}[type]||''
+   return '<div class="intelRow"><b>'+tag+a.label+'</b><span>'+(h?preview(s,p,h)+' · ':'')+a.desc+(left!=null?' · 剩余 '+Math.ceil(left)+' 时':'')+(a.disabled?' · '+a.disabled:'')+'</span></div>'
  }
  const rows=[...notices,...list.map(describe)]
  if(site.enemy){
    const sites={...s.sites,[id]:{...site,enemy:0}}
    const later=actions({...s,players,sites},i,id).filter(a=>
-     ['relay','task','close','supply','rest','investigate','escort','intercept','summon','pact'].includes(a.cmd.type))
+     ['relay','fieldwork','focus','ward','rally','task','close','supply','rest','investigate','escort','intercept','summon','pact'].includes(a.cmd.type))
    if(later.length){
      labels.push('清敌后可'+later.map(a=>a.label).join('、'))
-     rows.push('<h3>清敌后 · 按当前局势预估</h3>',...later.map(describe))
+     rows.push('<h3>清敌后可进行</h3>',...later.map(describe))
    }
  }
- const status=p.busy?'前往'+cities[p.busy.to].name+' '+Math.ceil(p.busy.left)+' 时':p.ready?'等待救援':p.cool>0?'行动中 '+Math.ceil(p.cool)+' 时':p.city!==id?'异地':''
- return {lead,status,summary:[lead,...labels].filter(Boolean).join(' · '),rows:rows.join('')}
+ const status=p.roll?'检定中':p.busy?'前往'+cities[p.busy.to].name+' '+Math.ceil(p.busy.left)+' 时':p.ready?'等待救援':p.cool>0?'行动中 '+Math.ceil(p.cool)+' 时':p.city!==id?'异地':''
+ return {lead,status,investigation:list.find(a=>a.cmd.type==='investigate'&&!a.disabled)?.stat,summary:[lead,...labels].filter(Boolean).join(' · '),rows:rows.join('')}
 }

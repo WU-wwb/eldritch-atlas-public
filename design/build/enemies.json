@@ -1,0 +1,94 @@
+{
+  "fight": [
+    {
+      "id": "fight",
+      "name": "教徒",
+      "horror": 0,
+      "damage": 1,
+      "toughness": 1
+    },
+    {
+      "id": "fight",
+      "name": "教徒",
+      "horror": 0,
+      "damage": 1,
+      "toughness": 1
+    },
+    {
+      "id": "fight",
+      "name": "教徒",
+      "horror": 0,
+      "damage": 2,
+      "toughness": 2
+    }
+  ],
+  "cultfoe": [
+    {
+      "id": "cultfoe",
+      "name": "教团信使",
+      "horror": 0,
+      "damage": 1,
+      "toughness": 2
+    },
+    {
+      "id": "cultfoe",
+      "name": "教团信使",
+      "horror": 0,
+      "damage": 2,
+      "toughness": 2
+    },
+    {
+      "id": "cultfoe",
+      "name": "教团信使",
+      "horror": 1,
+      "damage": 2,
+      "toughness": 3
+    }
+  ],
+  "seafoe": [
+    {
+      "id": "seafoe",
+      "name": "深潜者",
+      "horror": 1,
+      "damage": 2,
+      "toughness": 2
+    },
+    {
+      "id": "seafoe",
+      "name": "深潜者",
+      "horror": 1,
+      "damage": 3,
+      "toughness": 2
+    },
+    {
+      "id": "seafoe",
+      "name": "深潜者",
+      "horror": 2,
+      "damage": 3,
+      "toughness": 3
+    }
+  ],
+  "gatefoe": [
+    {
+      "id": "gatefoe",
+      "name": "异界魔物",
+      "horror": 1,
+      "damage": 1,
+      "toughness": 1
+    },
+    {
+      "id": "gatefoe",
+      "name": "异界魔物",
+      "horror": 2,
+      "damage": 2,
+      "toughness": 1
+    },
+    {
+      "id": "gatefoe",
+      "name": "异界魔物",
+      "horror": 2,
+      "damage": 2,
+      "toughness": 2
+    }
+  ]
+}

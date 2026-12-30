@@ -1,0 +1,68 @@
+/* A badge stays the same size when the chart is scaled. */
+#table .ea-atlas button.ea-pin .ea-site:not(:empty){
+ --size:calc(34px * var(--pin-size,1));
+ flex-direction:column;gap:4px
+}
+@media (pointer:coarse),(max-width:900px),(max-height:520px){
+ #table .ea-atlas button.ea-pin .ea-site:not(:empty){--size:calc(27px * var(--pin-size,1))}
+}
+.ea-site .signalRow,.ea-site .starPin{display:flex;align-items:center;justify-content:center;gap:4px}
+#table .ea-atlas .ea-pin .ea-site :is(.signalPin,.carePin,.starPin){
+ min-width:var(--size);min-height:var(--size);gap:calc(var(--size)*.14);
+ background:none;box-shadow:none;white-space:nowrap
+}
+#table .ea-site .atlasBadge:hover{filter:brightness(1.25)}
+.atlasBadge{
+ display:inline-flex;align-items:center;position:relative;isolation:isolate;flex:none;
+ --edge:#e2bc75;--plate:#103e36;--text:#fff3d7;
+ filter:drop-shadow(0 2px 2px #030912cf)
+}
+#table .ea-pin .ea-site .atlasBadge img,#modal .symbolGuide .atlasBadge img{
+ width:var(--size);height:var(--size);border-radius:50%;object-fit:cover;
+ pointer-events:none;margin:0;z-index:1;outline:1px solid #f3d491;outline-offset:-1px
+}
+.atlasBadge .signalCount,.atlasBadge .timePlate{
+ font:700 calc(var(--size)*.44)/1 Georgia,serif;letter-spacing:0;
+ color:var(--text);background:var(--plate);border:1px solid var(--edge);
+ font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #0009
+}
+.atlasBadge:has(.signalCount){margin-right:calc(var(--size)*.1)}
+.atlasBadge .signalCount{
+ position:absolute;bottom:-5%;right:-11%;width:55%;height:55%;display:grid;
+ place-items:center;border-radius:50%;background:#771e29;z-index:2
+}
+.atlasBadge .timePlate{
+ height:calc(var(--size)*.79);padding:0 .36em 0 .67em;margin-left:-.49em;
+ display:flex;align-items:center;border-radius:0 .55em .55em 0;font-family:Arial,sans-serif
+}
+.atlasBadge .timerCount{min-width:2ch;text-align:center}
+.atlasBadge .timePlate small,#modal[data-page=menu] .atlasBadge .timePlate small{font:600 .8em Georgia;color:inherit;margin-left:.08em}
+.atlasBadge[data-warning]{--plate:#401c29}
+.atlasBadge[data-warning=soon]{--plate:#693608;--edge:#ffce65;--text:#ffea9b}
+.atlasBadge[data-warning=critical]{--plate:#99252a;--edge:#ffac78}
+@media(prefers-reduced-motion:no-preference){
+ .atlasBadge[data-warning=critical] .timePlate{animation:warningPulse 1.5s ease-in-out infinite alternate}
+}
+@keyframes warningPulse{to{box-shadow:0 0 8px #ff5e43,inset 0 0 4px #ff9877}}
+.gateTotal img{clip-path:polygon(6% 93%,9% 79%,13% 78%,16% 39%,12% 31%,18% 29%,24% 15%,37% 7%,50% 4%,65% 8%,78% 17%,84% 30%,88% 31%,85% 40%,88% 78%,91% 79%,94% 93%)}
+#table .ea-pin .ea-site{top:50%;translate:var(--sx,0px) calc(var(--sy,50px) - 50%)}
+#table .ea-zoom{left:64%}
+@media(max-width:900px) and (min-height:350px){
+ #table .ea-zoom{left:max(6px,env(safe-area-inset-left));transform:none;gap:4px;bottom:6px}
+ #table:has(#party .member:nth-of-type(3)) .ea-zoom{left:calc(78px + env(safe-area-inset-left))}
+}
+#table .ea-atlas .is-goal:not(.is-picked)::before{outline-color:#b692dc;border-color:#ecd18d;background:#60458033}
+#table .ea-atlas .is-picked::before{outline-color:#fff0b2;border-color:#ffc968}
+#table .doomForecast{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ font-size:14px;color:#f6d9a7;white-space:nowrap;font-variant-numeric:tabular-nums
+}
+@media(max-width:600px){#table #bar .doom>svg{display:block;width:18px;margin-right:3px}}
+#table .gateTotal{display:flex;align-items:center;gap:4px;font-size:16px;font-weight:700}
+#table .gateTotal img{width:21px;height:21px}
+#table .doom .relics .atRisk{filter:hue-rotate(-36deg) saturate(1.9) drop-shadow(0 0 2px #f73925)}
+@media(max-width:960px),(max-height:520px){
+ #table .doomForecast{font-size:12px;gap:5px}
+ #table .gateTotal{font-size:13px;gap:3px}
+ #table .gateTotal img{width:16px;height:16px}
+}

@@ -1,10 +1,14 @@
 # 诡秘航图 · 素材署名
 
+T-105 正式地图与手册共用 `public/gearSurvey.webp`（红旗地图，取自 `design/t105/0.webp`）和 `public/gearPost.webp`（火漆信封，取自 `design/t105/5.webp`）。生成来源见下方候选稿记录。
+
 [Game-icons.net](https://game-icons.net/) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。Lorc 绘制 heart-organ、eclipse-flare，Delapouite 绘制 brain-tentacle。移除底色并使用状态色。
 
 Kenney · CC0 · [Interface Sounds](https://kenney.nl/assets/interface-sounds) click_005.ogg → click.ogg；[Casino Audio](https://kenney.nl/assets/casino-audio) card-slide-2.ogg → page.ogg，dice-throw-1.ogg → roll.ogg，chips-stack-1.ogg → bell.ogg。原文件仅重命名，取自本地 ai-game-lab。
 
 scene0–8.webp 由项目生成的九格事件图切分，供事件与历史记录共用。
+
+T-105 候选稿位于 `design/t105/`。以项目盾牌、放大镜与警铃为参考，通过 OhMyGame 的 Codex Image 生成六格图集 `sheet.png`，切分为 144 × 144 WebP。0–2 为地图与红旗、黄铜望远镜、测绘分规，3–5 为握手、交叉信号旗、火漆信封。
 
 Noto Serif SC 600 · Google · SIL OFL 1.1，来自 @fontsource/noto-serif-sc 5.3.2。随包保留 WOFF2 字体分片与 [许可](public/fonts/LICENSE.txt)。
 
@@ -31,3 +35,23 @@ plate0–3.webp 与 medkit、tonic、ticket、charm.webp 由项目画布的铜�
 - M17 [EmptyCity](https://opengameart.org/content/emptycity-background-music) · yd
 - M18 [Insistent](https://opengameart.org/content/insistent-background-loop) · yd
 - M27 [Sinister Boss Appears!](https://opengameart.org/content/sinister-boss-appears) · cynicmusic
+
+## 场景短音
+
+`public/foley/` 取自本地 ai-game-lab 中 Kenney 的 [RPG Audio](https://kenney.nl/assets/rpg-audio)、[Impact Sounds](https://kenney.nl/assets/impact-sounds) 和 [Foley Sounds](https://kenney.nl/assets/foley-sounds)。三个素材包附带的 License.txt 均为 [CC0](https://creativecommons.org/publicdomain/zero/1.0/)。使用原始 OGG 片段变速、叠放、调整响度与淡出，接线台另加合成电流噪声。
+
+| 成品 | 原始片段（省略 .ogg） |
+|---|---|
+| press | impactGlass_light_000、impactWood_heavy_001、metalLatch、platesHit3 |
+| line | metalClick |
+| rope | clothBelt2、creak1、handleSmallLeather2 |
+| shaft | drip1、rockHit2、stoneDrag2 |
+| rail | impactMetal_heavy_000、impactMetal_medium_001、metalLatch |
+| leaves | bookFlip2、bookOpen |
+| shelf | creak3、impactWood_medium_002、stoneDrag1 |
+| winch | impactMetal_medium_001、metalLatch、platesHit1 |
+| crate | clothBelt、impactPlank_medium_000、impactWood_heavy_001、metalClick |
+
+### 双页调查手册 · 2026-12-30
+
+OhMyGame / Codex Image 生成空白书本底板、三案照片图集及顶边档案耳签与皮扣材质图集。正式游戏使用 `public/folio.webp`、裁出的 `public/folio-0.webp`（南太平洋）、`public/folio-1.webp`（跨国教团）、`public/folio-2.webp`（异界之门），以及顶边耳签与返回海图皮扣贴图 `public/folio-tab-active.webp`、`public/folio-tab-idle.webp`、`public/folio-tab-dim.webp`、`public/folio-tab-close.webp`。原始 PNG 仅在本地留存。

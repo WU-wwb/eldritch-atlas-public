@@ -28,10 +28,13 @@ function unlock(){
    master.gain.value=0
    master.connect(ctx.destination)
  }
- if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+ if(ctx.state==='suspended'||ctx.state==='interrupted')ctx.resume().catch(()=>{})
 }
 if(typeof window!=='undefined'){
  for(const name of ['pointerdown','keydown','click'])window.addEventListener(name,unlock,{capture:true})
+ document.addEventListener('visibilitychange',()=>{
+   if(ctx&&!document.hidden)unlock()
+ })
 }
 async function loop(id){
  const url='./music'+id+([2,5,27].includes(id)?'.mp3':'.ogg')
@@ -51,17 +54,25 @@ async function loop(id){
 }
 async function play(key,id,volume,duration){
  const layer=layers[key]??={id:0}
- if(layer.id===id){
+ const retry=layer.id===id&&layer.retryAt&&performance.now()>=layer.retryAt
+ if(layer.id===id&&!retry){
    if(layer.volume!==volume&&layer.gain)fade(layer.gain.gain,volume,1)
    layer.volume=volume
    return
  }
+ if(layer.id!==id)layer.failures=0
+ layer.retryAt=0
  layer.id=id
  layer.volume=volume
  const turn=layer.turn=Symbol()
  let audio
  if(id){
-   try{audio=await loop(id)}catch(e){console.warn('音乐加载失败',id,e);return}
+   try{audio=await loop(id)}catch(e){
+     if(turn!==layer.turn)return
+     layer.retryAt=performance.now()+Math.min(30000,1500*2**layer.failures++)
+     console.warn('音乐加载失败，稍后重试',id,e)
+     return
+   }
    if(turn!==layer.turn)return
  }
  if(layer.source){

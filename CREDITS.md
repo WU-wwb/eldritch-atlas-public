@@ -14,6 +14,8 @@ Noto Serif SC 600 · Google · SIL OFL 1.1，来自 @fontsource/noto-serif-sc 5.
 
 plate0–3.webp 与 medkit、tonic、ticket、charm.webp 由项目画布的铜雕操作牌和调查装备插画切分。
 
+装帧配色沿用项目原图。`plate-bronze.webp` 由 `plate3.webp` 的蓝底换为古铜，`cover-ebony.webp` 由 `chapter-cover.webp` 的酒红皮革换为黑檀色，保留原有铜雕和烫金花纹。
+
 [Font Awesome Free](https://fontawesome.com/) by Fonticons, Inc. · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。选取实心图标路径，按黄铜主题着色，供海图工具及通用按钮使用。星盘装帧底纹由项目生成。
 
 旧神仪表徽记由项目生成。血滴、眼睛、日蚀、沙漏、补给箱、骷髅、漩涡、星标及罗盘从同一张图集切分。标题页复用三案原画。

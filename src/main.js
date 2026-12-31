@@ -164,7 +164,8 @@ function doomDisplay(s){
    return '<button class="doom reckoning" data-ui="journal" data-tip="倒计时结束前完成最终目标">'+I('Eye',24)+'<div>最终期限 <b>'+left+' 时</b>'+meter(Math.ceil(left*10/Math.max(1,s.awakeDuration)),10,'doom')+'</div></button>'
  }
  const gates=gatePressure(s)
- const tip=gateSummary(gates)+'末日归零后古神觉醒。'
+ const locations=gates.open.map(id=>cities[id].name).join('、')
+ const tip=gateSummary(gates)+(locations?'未封的门位于'+locations+'。':'')+'末日归零后古神觉醒。'
  return `<button class="doom" data-ui="help" aria-label="末日 ${s.doom}。${tip} 查看调查手册" data-tip="${tip}">
    ${I('Eye',24)}<div><div class="doomForecast"><span>末日 ${s.doom}</span><span class="gateTotal"><img src="./gearGate.webp" alt="">${gates.open.length}</span></div>
    ${meter(s.doom,initialDoom(s.players.length,s.difficulty),'doom',gates.loss)}</div>
@@ -518,8 +519,11 @@ function lobbyBody(){
 let castFrom=null,replacing=''
 function profile(n,q){
  const r=roles[n]
+ // 选角时让同一格按六份文案中最高的一份排版。局内详情只显示当前队员。
+ const paragraph=lines=>q?'<p>'+lines[n]+'</p>':'<p class="roleLines">'+lines.map((line,i)=>
+   '<span'+(i===n?'':' aria-hidden="true"')+'>'+line+'</span>').join('')+'</p>'
  const vital=(k,label)=>'<span>'+label+'</span>'+meter(q?q[k]:r[k],q?r[k]:7,k)+'<b>'+(q?q[k]+'/':'')+r[k]+'</b>'
- return '<section class="profile">'+pic(n)+'<div><h3>'+r.name+'</h3><div class="vitals">'+vital('hp','体力')+vital('san','理智')+'</div><p>'+bios[n]+'</p><p>'+r.skill+'</p></div>'+radar(r.stats)+'</section>'+(q?worn(q):'')
+ return '<section class="profile">'+pic(n)+'<div><h3>'+r.name+'</h3><div class="vitals">'+vital('hp','体力')+vital('san','理智')+'</div>'+paragraph(bios)+paragraph(roles.map(role=>role.skill))+'</div>'+radar(r.stats)+'</section>'+(q?worn(q):'')
 }
 const itemArt=k=>'<img class="itemart" src="./'+(k==='medkit'?'gearCare':k)+'.webp" alt="'+items[k].name+'">'
 function die(x,j){
@@ -675,7 +679,9 @@ function show(view){
  if(!samePage){modal.scrollTop=0;hideHint();modal.dataset.view=view}
  modal.dataset.page=view==='betray'||outcome||view.startsWith('bulletin')||view==='relayInfo'||view==='ritual'||view==='recap'||view==='fieldwork'?'preview':view.startsWith('record')?'record':view
  const relaySheet=view==='relayInfo'||view==='preview'&&pending==='relay'
- modal.dataset.sheet=view.startsWith('bulletin')?'urgent':outcome?'result':view.startsWith('record')?'record':view==='betray'?'invite':view==='fieldwork'?'field':relaySheet?'relay':view==='ritual'?'ritual':view==='recap'?'recap':view==='preview'?'action':['district','care'].includes(view)?view:''
+ const reference=['help','fullscreenHelp','legal'].includes(view)
+ const extraSheet=reference?'manual':view.startsWith('player')?'player':['discard','overwrite'].includes(view)?'confirm':''
+ modal.dataset.sheet=view.startsWith('bulletin')?'urgent':outcome?'result':view.startsWith('record')?'record':view==='betray'?'invite':view==='fieldwork'?'field':relaySheet?'relay':view==='ritual'?'ritual':view==='recap'?'recap':view==='preview'?'action':['district','care','bag','roles','online'].includes(view)?view:extraSheet
  if(view==='title'){
    fixed=true;title='诡秘航图'
    const saved=readSave()
@@ -697,7 +703,14 @@ function show(view){
  }else if(view==='district'){
    const info=district(s,me,selected),trip=opts.find(a=>a.cmd.type==='move')
    const stops=path(p.city,selected)
-   if(stops.length&&!p.busy&&!p.ready&&p.cool<=0)info.status=stops.map((id,i)=>corridor(stops[i-1]||p.city,id)[0]+'（至'+cities[id].name+'）').join(' ／ ')+(trip?.trip.pass==='ticket'?'　联程票 −1，'+trip.trip.base+' 小时缩至 '+trip.trip.duration+' 小时（抵扣余暇前）':'')
+   if(stops.length&&!p.busy&&!p.ready&&p.cool<=0){
+     const plan=trip?.trip
+     info.status=stops.map((id,i)=>corridor(stops[i-1]||p.city,id)[0]+'（至'+cities[id].name+'）').join(' ／ ')
+     if(plan?.captainSaving||plan?.pass==='ticket'){
+       const savings=[plan.captainSaving?'航线精通省 '+plan.captainSaving+' 小时':'',plan.pass==='ticket'?'联程票 −1':''].filter(Boolean)
+       info.status+='　'+savings.join('，')+'，本程 '+plan.base+' 小时缩至 '+plan.duration+' 小时（抵扣余暇前）'
+     }
+   }
    const lead=mapInvestigation(s,me,selected)
    title=cities[selected].name
    if(lead)info.lead=[info.lead,p.busy||p.ready||p.cool>0?'当地事件预览':'','调查 · 《'+cards[lead.id].title+'》 · '+lead.skill+'检定'].filter(Boolean).join('　')
@@ -846,11 +859,10 @@ function show(view){
    a.cmd.type==='confirm'?next:a.cmd.type==='reroll'?'重掷 '+failed+' 颗 · 1 线索':a.label)).join('')
  }else if(view==='help'){
  title='调查手册'
- const pressure=started&&!s.awake&&!s.end?gatePressure(s):null
- const introText=pressure?gateSummary(pressure)+(pressure.open.length?'未封的门位于'+pressure.open.map(id=>cities[id].name).join('、')+'。':''):'各港寄往伦敦的「海事勘误副页」里，接连夹进对不上的水深、重号的讲演票与落款超前的电报。赶在末日降临前查清异象来源，完成卷宗里的专案任务。练习可选 1–5 名人机队友；联机需至少两位真人，房主可安排人机队友同行。'
+ const introText='各港寄往伦敦的「海事勘误副页」里，接连夹进对不上的水深、重号的讲演票与落款超前的电报。赶在末日降临前查清异象来源，完成卷宗里的专案任务。练习可选 1–5 名人机队友；联机需至少两位真人，房主可安排人机队友同行。'
  body='<p>'+introText+'</p>'+
   '<h3>01 · 探索与行动</h3>'+
-  '<p><b>航行与联程</b>　点击地图城市后选择前往，通常每段 4 小时，利马与旧金山之间的外海直航为 6 小时。途中遇上危机仍会继续赶路。船长可连续走两段。两段起可选用联程票，最多多走两段，整程省 2 小时，再抵扣余暇。'+(experimental?'高级罗盘免票时不叠加联程优惠。':'')+'</p>'+
+  '<p><b>航行与联程</b>　点击地图城市后选择前往，通常每段 4 小时，利马与旧金山之间的外海直航为 6 小时。途中遇上危机仍会继续赶路。普通职业一次走 1 段，船长可走 2 段。两段起可用联程票，最多多走 2 段，整程省 2 小时。船长一次走 2 段及以上时，航线精通再省 2 小时，无票也生效。两项优惠各算一次，最后抵扣余暇。'+(experimental?'高级罗盘免票时不叠加联程优惠。':'')+'</p>'+
   '<p><b>物资与余暇</b>　绿色标记处有物资，先到先得。空闲时积累余暇，自动缩短自己的行动，可在菜单关闭抵扣。处理检定也计入耗时。</p>'+
   '<p><b>危机与末日</b>　每 80 小时发生一次危机，每座未封闭的异界之门扣 1 格末日。红色标出将失去的刻度，灰色表示已失去的刻度。新开的门下次才计入。未确认的骰子届时自动结算。</p>'+
   '<h3>02 · 检定、迎战与救助</h3>'+
@@ -947,8 +959,8 @@ function show(view){
  const old=abandon?s:readSave()?.state
  title=abandon?'放弃本次调查？':'覆盖上次调查？'
  const summary=old?roles[old.players[0].role].name+' · '+cities[old.players[0].city].name+' · 第 '+old.round+' 轮':''
- body='<p>'+summary+'</p><p>'+(abandon?'这份进度将被删除，无法恢复。':'开始新调查后，原来的进度将被替换。')+'</p>'+
-   btn('cancelSave','ArrowLeft','取消','prime')+btn(abandon?'discardNow':'overwriteNow','X',abandon?'放弃并删除':'覆盖并开始')
+ body='<p>'+summary+'</p><p>'+(abandon?'这份进度将被删除，无法恢复。':'开始新调查后，原来的进度将被替换。')+'</p>'
+ footer=btn('cancelSave','ArrowLeft','取消','prime')+btn(abandon?'discardNow':'overwriteNow','X',abandon?'放弃并删除':'覆盖并开始')
  }else if(view==='menu'){
  body=gameMenu({tab:menuTab,online,muted,full:fullscreenOn,auto:s.idle.poolCap?p.autoSpend:null,
    track:settings.track,levels,sample,role:roles[p.role].name,city:cities[p.city].name,
@@ -973,10 +985,10 @@ function show(view){
  const fields=['nickname','code'].map(id=>$(id))
  const content=(!fixed?btn('dismiss','X','关闭','only cross'):'')+'<h2>'+title+'</h2>'+body+'<div id="error"></div>'
  let page=view==='menu'?body+'<div id="error" role="alert"></div>':content
- if(['preview','record','roll','district','roles'].includes(modal.dataset.page)){
+ if(extraSheet||['preview','record','roll','district','roles','bag','online'].includes(modal.dataset.page)){
    const seal={district:'情报',urgent:'加急',record:'存档',result:'回执',invite:'密函',action:'现场',field:'可选考察',relay:'终局支援',ritual:'协作',recap:'存档'}[modal.dataset.sheet]
    const mark=seal?'<span class="sheetStamp">'+seal+'</span>':''
-   page=(!fixed?btn('dismiss','X','关闭','only cross'):'')+'<h2>'+title+mark+'</h2><div class="pageBody">'+body+'<div id="error"></div></div><footer class="pageActions">'+footer+'</footer>'
+   page=(!fixed?btn('dismiss','X','关闭','only cross'):'')+'<h2>'+title+mark+'</h2><div class="pageBody">'+body+'<div id="error"></div></div>'+(footer?'<footer class="pageActions">'+footer+'</footer>':'')
  }
  if(chapter){
    const phase=fixed?'终章':s.awake?'末日归零':seaFinal(s)?'终局':'剧本揭幕'

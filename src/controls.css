@@ -1,28 +1,102 @@
+/* 行内控件跟随所在区域。底栏中的分段按钮与同排操作等高。 */
+#modal{
+ --action-height:46px;--control-height:40px;--segment-height:36px;--icon-size:40px
+}
+@media(max-height:530px),(max-width:720px){
+ #modal{--action-height:40px;--control-height:34px;--segment-height:32px;--icon-size:36px}
+}
+#modal :is(.pageActions,.launch,.inner>footer){--row-height:var(--action-height)}
+#modal[data-page=online] .lobbyFields .row{--row-height:var(--control-height)}
+#modal[data-page=preview][open] .pageActions button{
+ min-height:var(--action-height);height:auto;padding-block:2px
+}
+
 /* 桌沿操作共用同一块铜边铭牌。 */
+#modal[data-sheet=confirm][open] .inner footer button,
 #modal:is([data-page=roll],[data-page=menu],[data-page=district])[open] .inner footer button,
-#modal[data-page=menu][open] .menuContent button:is([data-ui=saveBack],[data-ui=online],[data-ui=listen]){
- --face-top:#563824;--face-base:#301e15;--rim:#ba9052;--label:#ffe7b7;
- border:1px solid var(--rim);border-radius:3px;outline:none;
+#modal[data-page=menu][open] .menuContent button:is([data-ui=saveBack],[data-ui=online],[data-ui=listen]),
+#modal[data-page=care][open] .inner .command,
+#modal[data-page=bag][open] .inner :is(.entry .command,[data-ui=armory]),
+#modal[data-page=roles][open] .inner footer button:not([data-key]),
+#modal[data-page=online][open] .lobbyFields .row button:not([data-key]),
+#modal[data-page=online][open] .roomHead button,
+#modal[data-page=online][open] .inviteRow button,
+#modal[data-page=online][open] .launch button{
+ --face-top:#724929;--face-base:#422817;--rim:#ba9052;--label:#ffe7b7;
+ border:1px solid var(--rim);border-image:none;border-radius:3px;outline:none;
  background:
   radial-gradient(circle at 9px 50%,var(--rim) 1.5px,transparent 2px),
   radial-gradient(circle at calc(100% - 9px) 50%,var(--rim) 1.5px,transparent 2px),
   linear-gradient(var(--face-top),var(--face-base));
- color:var(--label);font:600 16px/1.25 "Noto Serif SC",serif;letter-spacing:.06em;
+ color:var(--label);font:600 16px/1.25 "Noto Serif SC",serif;letter-spacing:.06em;text-shadow:none;
  box-shadow:inset 0 0 0 2px #341c0d80,inset 0 0 0 3px #fae2a942,0 2px 2px #13080066;
- padding:6px 20px;min-height:44px;margin-block:0;
- &:is(.prime,.resume){--face-top:#ffe3a3;--face-base:#bf8841;--label:#35200d;--rim:#885720}
- &:enabled:hover{filter:brightness(1.12)}
- &:enabled:active{box-shadow:inset 0 2px 6px #27100094;filter:brightness(.95)}
+ padding:6px 20px;min-height:var(--row-height,var(--control-height));height:auto;flex-direction:row;margin-block:0;
+ &:is(.prime,.resume){--face-top:#ffebb8;--face-base:#d0a15b;--label:#35200d;--rim:#885720}
+ &:is([data-ui=leave],[data-ui=discardNow],[data-ui=overwriteNow]){--face-top:#782533;--face-base:#48141c;--rim:#d28e64;--label:#ffebd8}
+ &:enabled:not([aria-disabled=true]):hover{filter:brightness(1.12);color:var(--label)}
+ &:enabled:not([aria-disabled=true]):active{box-shadow:inset 0 2px 6px #27100094;filter:brightness(.95)}
  &:focus-visible{outline:2px solid var(--focus-dark);outline-offset:-4px}
  &:is(.prime,.resume):focus-visible{outline-color:var(--focus-paper)}
- &:disabled{filter:grayscale(.75);opacity:.55;box-shadow:none;cursor:not-allowed}
+ &:is(:disabled,[aria-disabled=true]){filter:grayscale(.75);opacity:.55;box-shadow:none;cursor:not-allowed}
 }
-@media(max-height:530px),(max-width:720px){
- #modal:is([data-page=roll],[data-page=menu],[data-page=district])[open] .inner footer button,
- #modal[data-page=menu][open] .menuContent button:is([data-ui=saveBack],[data-ui=online],[data-ui=listen]){
-  font-size:14px;min-height:38px;padding:4px 16px
+/* 菜单的桌沿按钮复用雕花铭牌，保留内部文字和原有点击范围。 */
+#modal[data-page=menu][open] .inner :is(footer button,.menuContent button:is([data-ui=listen],[data-ui=saveBack],[data-ui=online])){
+ border:solid transparent;border-width:4px 14px;border-image:var(--bronze-plate) 8 94 fill stretch;
+ padding:2px 7px;background:transparent;box-shadow:none;
+ &.resume{border-image-source:url('/plate0.webp')}
+ &:active{box-shadow:none}
+}
+#modal[data-page=care][open] .inner>.command{margin:4px 8px 4px 0}
+#modal[data-page=care][open] .inner .report .command{margin:0}
+#modal[data-page=online][open] .roomHead button{width:auto;min-width:50px;padding:6px 16px;margin:0}
+#modal[data-page=online][open] .inviteRow button{padding:5px 16px;margin:0}
+
+/* 纸面互斥分段与余暇池微调控件（roles / online）。 */
+#modal:is([data-page=roles],[data-page=online])[open] .fillLabel button[data-key],
+#modal[data-page=online][open] .lobbyFields button[data-key=rival],
+#modal:is([data-page=roles],[data-page=online])[open] .reserve .steps button{
+ border:1px solid var(--paper-control-border);border-image:none;border-radius:3px;
+ background:var(--paper-control);color:var(--paper-control-ink);
+ box-shadow:0 1px 0 #fff7df88;text-shadow:none;
+ font:600 14px/1.25 "Noto Serif SC",serif;letter-spacing:.04em;
+ min-height:var(--row-height,var(--segment-height));padding:5px 12px;margin:0;
+ &:not([aria-pressed=true]):enabled:hover{background:#e7cfa3;border-color:#714b24;color:#2d1a0b;filter:none}
+ &[data-key=difficulty][data-value="2"]:not([aria-pressed=true]){color:var(--danger-ink);border-color:#9b5142}
+ &[aria-pressed=true]{
+  background:var(--selected-face);color:var(--selected-ink);
+  border-color:var(--selected-edge);box-shadow:inset 0 0 0 1px var(--selected-rim)
  }
+ &[aria-pressed=true]:enabled:hover{background:var(--selected-hover);color:#fff8e4;filter:none}
+ &:focus-visible{outline:2px solid var(--focus-paper);outline-offset:2px}
+ &[aria-pressed=true]:focus-visible{
+  outline:2px solid #ffe49c;outline-offset:-4px;
+  box-shadow:0 0 0 2px var(--paper-surface),0 0 0 4px var(--focus-paper)
+ }
+ &:disabled{opacity:.55;color:#6f5a44;background:#e6d3b0;border-color:#b19b7a;box-shadow:none;filter:none;cursor:not-allowed}
+}
+#modal:is([data-page=roles],[data-page=online])[open] .reserve .steps button{min-width:36px;padding:3px 10px}
+#modal[data-page=roles][open] .pageActions .fillLabel button[data-key]{min-width:52px;padding:5px 10px}
+#modal[data-page=online][open] .lobbyFields button[data-key=rival]{padding:5px 10px}
+
+@media(max-height:530px),(max-width:720px){
+ #modal[data-sheet=confirm][open] .inner footer button,
+ #modal:is([data-page=roll],[data-page=menu],[data-page=district])[open] .inner footer button,
+ #modal[data-page=menu][open] .menuContent button:is([data-ui=saveBack],[data-ui=online],[data-ui=listen]),
+ #modal[data-page=care][open] .inner .command,
+ #modal[data-page=bag][open] .inner :is(.entry .command,[data-ui=armory]),
+ #modal[data-page=roles][open] .inner footer button:not([data-key]),
+ #modal[data-page=online][open] .lobbyFields .row button:not([data-key]),
+ #modal[data-page=online][open] .roomHead button,
+ #modal[data-page=online][open] .inviteRow button,
+ #modal[data-page=online][open] .launch button{
+  font-size:14px;padding:3px 16px
+ }
+ #modal[data-page=online][open] .roomHead button{min-width:44px;padding:3px 12px}
+ #modal[data-page=online][open] .inviteRow button{padding:3px 14px}
+ #modal:is([data-page=roles],[data-page=online])[open] .fillLabel button[data-key],
+ #modal[data-page=online][open] .lobbyFields button[data-key=rival]{padding:4px 9px;font-size:13px}
+ #modal[data-page=roles][open] .pageActions .fillLabel button[data-key]{min-width:44px;padding:4px 8px}
 }
 @media(prefers-reduced-motion:reduce){
- #modal:is([data-page=roll],[data-page=menu],[data-page=district]) button:active{transform:none}
+ #modal:is([data-page=roll],[data-page=menu],[data-page=district],[data-page=care],[data-page=bag],[data-page=roles],[data-page=online]) button:active{transform:none}
 }

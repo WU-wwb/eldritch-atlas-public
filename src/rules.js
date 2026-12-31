@@ -204,7 +204,7 @@ export function supplyChance(s){
  const pressure=Object.values(s.sites).reduce((n,v)=>n+Number(!!v.enemy)+Number(!!v.gate),0)
  return Math.max(limits.supplyFloor,100-Math.max(0,pressure-limits.supplySafe)*limits.supplyPenalty)
 }
-export const limits={fieldBase:16,fieldStep:2,fieldMin:8,fieldMax:12,leg:4,offshoreExtra:2,ticketSaving:2,crisisMid:1,crisisLarge:2,crisisCap:4,fearWindow:5,supplySafe:3,supplyPenalty:8,supplyFloor:20,supplyRetry:32,pairFloor:3,teamFloor:4,fullFloor:5,seaStep:2,seaExtra:1,sealBase:6,sealStep:2,debtCost:2,rushed:100,sealInterval:14,sealBonus:0,debtCap:3,pulse:32,firstPulse:24,warning:16,pulseChance:65,grace:8,resist:8,resistCap:0,focusChance:65,dryLimit:3,ritualCap:3,warnEasy:32,warnNormal:24,warnNight:16,
+export const limits={fieldBase:16,fieldStep:2,fieldMin:8,fieldMax:12,leg:4,offshoreExtra:2,ticketSaving:2,captainSaving:2,crisisMid:1,crisisLarge:2,crisisCap:4,fearWindow:5,supplySafe:3,supplyPenalty:8,supplyFloor:20,supplyRetry:32,pairFloor:3,teamFloor:4,fullFloor:5,seaStep:2,seaExtra:1,sealBase:6,sealStep:2,debtCost:2,rushed:100,sealInterval:14,sealBonus:0,debtCap:3,pulse:32,firstPulse:24,warning:16,pulseChance:65,grace:8,resist:8,resistCap:0,focusChance:65,dryLimit:3,ritualCap:3,warnEasy:32,warnNormal:24,warnNight:16,
  awake:64,easyAwake:112,midDoom:11,goal2:7,goal3:9,goal4:12,goal5:13,goal6:16,
  odd2:1,odd3:3,odd4:3,odd5:4,odd6:4,even2:1,even3:2,even4:3,even5:4,even6:5,nightExtra:1}
 export function initialDoom(n,d){
@@ -446,8 +446,9 @@ function journeys(s,p,route){
    const to=route[n-1]
    const legs=route.slice(0,n).map((id,i)=>legCost(s,p,route[i-1]||p.city,id))
    const base=legs.reduce((a,b)=>a+b,0)
-   const duration=pass==='ticket'?Math.max(2,base-limits.ticketSaving):base
-   return {to,n,legs,pass,base,duration,hours:durationFor(s,p,duration,true)}
+   const captainSaving=s.live&&!s.mode&&p.role===0&&n>=2?limits.captainSaving:0
+   const duration=Math.max(2,base-captainSaving-(pass==='ticket'?limits.ticketSaving:0))
+   return {to,n,legs,pass,base,captainSaving,duration,hours:durationFor(s,p,duration,true)}
  }
  const normal=plan(Math.min(route.length,baseMax))
  if(free&&far>baseMax)return [plan(far,'compass'),normal]
@@ -556,7 +557,7 @@ export function actions(s,i,selected){
       const label=(ticket?'联程至':pass==='compass'?'免票至':'前往')+cityName(to)
       const via=n===1?corridor(p.city,to)[0]:'经'+route.slice(0,n-1).map(cityName).join('、')
       plan.via=via
-      const desc=preview(s,p,duration,true)+(ticket?' · 联程票 −1':pass==='compass'?' · 罗盘免联程票':'')+(n<route.length?' · 分段抵达':'')
+      const desc=preview(s,p,duration,true)+(plan.captainSaving?' · 航线精通省 '+plan.captainSaving+' 小时':'')+(ticket?' · 联程票 −1':pass==='compass'?' · 罗盘免联程票':'')+(n<route.length?' · 分段抵达':'')
       add('move',label,desc,cost||(travelWindow(s)+boundary<hours?'终局前无法抵达':null),ticket?{to,item:'ticket'}:{to})
       list.at(-1).trip=plan
     }

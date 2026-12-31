@@ -35,7 +35,7 @@
 :is(#modal,#journalBackdrop).chapter .reading summary{cursor:pointer;color:var(--golden);padding:10px}
 :is(#modal,#journalBackdrop).chapter .reading .entry{text-align:left}
 .panorama footer{display:flex;justify-content:center;gap:14px;align-items:center;padding:12px 12px 18px;border-top:3px double var(--paper-rule);color:var(--paper-ink)}
-:is(#modal,#journalBackdrop).chapter .panorama footer button:not(.tool){border:solid transparent;border-width:5px 24px;border-image:var(--tile,url('../public/plate1.webp')) 8 94 fill stretch;background:transparent;padding:5px 10px;min-height:42px;margin:3px;letter-spacing:.12em}
+:is(#modal,#journalBackdrop).chapter .panorama footer button:not(.tool){border:solid transparent;border-width:5px 24px;border-image:var(--tile,var(--bronze-plate)) 8 94 fill stretch;background:transparent;padding:5px 10px;min-height:42px;margin:3px;letter-spacing:.12em}
 @media(max-height:620px){
  .panorama{grid-template-rows:32dvh auto minmax(0,1fr) auto}
  .panorama header,.panorama footer{padding-block:5px 9px}

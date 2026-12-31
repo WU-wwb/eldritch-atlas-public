@@ -1,7 +1,7 @@
 import {experimental, supportsMatch} from './edition.js'
 import {enemyAt} from './enemies.js'
 // 本地存档：只保存单人练习的对局快照，读写都做版本与结构校验，坏档一律视为没有存档。
-import {goal} from './rules.js'
+import {goal,isFinal} from './rules.js'
 const classicKey = 'atlas-save'
 const developmentKey = 'atlas-save-expedition'
 export const SAVE_KEY = experimental ? developmentKey : classicKey
@@ -27,6 +27,12 @@ export function decodeSave(raw, roles) {
   // Old saves only recorded remaining toughness. Freeze the current case's card.
   for(const [city,t] of Object.entries(s.sites||{})){
     if(t?.enemy&&!t.wave&&!t.foe)t.foe=enemyAt(s,city).id
+  }
+  // Do not recreate first-round preparations for a final already in progress.
+  // Rule 22's non-sea fieldSpent described a blocked wave, not a preparation.
+  if(s.live&&s.fieldwork&&s.fieldApplied==null&&Array.isArray(s.progress)&&[0,1,2].includes(s.arc)){
+    s.fieldApplied=s.arc===0&&!!s.fieldSpent
+    if(s.arc!==0&&isFinal(s))s.fieldLegacy=true
   }
   // Older sea finales credited extra successes and shared preparations.
   if(s.live&&s.arc===0&&Array.isArray(s.progress)&&(s.awake||s.progress.length===4)){

@@ -55,3 +55,7 @@ plate0–3.webp 与 medkit、tonic、ticket、charm.webp 由项目画布的铜�
 ### 双页调查手册 · 2026-12-30
 
 OhMyGame / Codex Image 生成空白书本底板、三案照片图集及顶边档案耳签与皮扣材质图集。正式游戏使用 `public/folio.webp`、裁出的 `public/folio-0.webp`（南太平洋）、`public/folio-1.webp`（跨国教团）、`public/folio-2.webp`（异界之门），以及顶边耳签与返回海图皮扣贴图 `public/folio-tab-active.webp`、`public/folio-tab-idle.webp`、`public/folio-tab-dim.webp`、`public/folio-tab-close.webp`。原始 PNG 仅在本地留存。
+
+### 过场与提示 · 2026-12-31
+
+OhMyGame / Codex Image 生成无字航海档案纸和烫金皮革图集，分幅压缩为 `public/chapter-chart.webp`、`public/chapter-cover.webp`。过场使用九宫格边框，提示签复用纸页角饰。

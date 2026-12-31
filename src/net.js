@@ -1,4 +1,4 @@
-import {lobbyVersion as rulesVersion, playableMode, supportsMatch} from './edition.js'
+import {lobbyVersion as rulesVersion, playableMode, supportsOnlineMatch} from './edition.js'
 import {difficultyId} from './data.js'
 import {init} from './ohmygame/client.js'
 import {createMultiplayerClient} from './ohmygame/multiplayer.js'
@@ -68,7 +68,7 @@ export async function openNet(onUpdate, onError) {
       else update()
     },
     onSnapshot(snapshot){
-      if(!supportsMatch(snapshot.state.game?.match)){
+      if(!supportsOnlineMatch(snapshot.state.game?.match)){
         reset()
         client.leave().catch(error)
         onError('该房间使用其他版本的规则，请重新建房')

@@ -40,7 +40,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   font: 700 15px Georgia, serif; color: #ffe2a8; background: #1a2a2d;
 }
 #modal .ageBadge { color: #ffe2a8; }
-.saveNote { display: block; color: #e3cf9f; font-size: 12px; line-height: 1.5; margin: -2px 0 2px 2px; }
 
 @media (max-width: 1100px) {
   #table #bar { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
@@ -133,7 +132,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   #table #right:not(.folded) h4 { font-size: 12px; justify-content: space-between; }
   #table #right:not(.folded) .goalbody { display: block; font-size: 11px; line-height: 1.45; padding: 4px 0 2px; }
   #table #right:not(.folded) .goalbody b { font-size: 14px; margin-bottom: 2px; }
-  #table #right:not(.folded) .goalbody p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  #table #right:not(.folded) .goalbody p { line-height: 1.45; overflow-wrap: anywhere; }
   #table #right:not(.folded) .goalbody .art { display: none; }
   #table #right .feed { margin-top: 4px; }
   #table #right .feed h4 { min-height: 24px; }
@@ -161,4 +160,9 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 }
 @media (orientation:landscape) and (max-width:740px){
   #table #right, #table #right:not(.folded){width:114px}
+  /* 给折叠键和历史键留出触控宽度。长目标随原侧栏滚动，保留完整倒计时。 */
+  #table #right .frame{border-width:6px}
+  #table #right .frame h4{gap:2px}
+  #table #right .frame h4>svg{display:none}
+  #table #right:not(.folded) .goalbody b{letter-spacing:0;line-height:1.3;text-wrap:balance}
 }

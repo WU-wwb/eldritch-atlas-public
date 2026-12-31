@@ -3,7 +3,7 @@ import {badge} from './badges.js'
 const guide=[
  ['target','核心目标','当前主线目标所在'],
  ['gearLens','调查','每城每个危机周期一次'],
- ['gearSurvey','考察','揭幕后终局前可做，化解敌情与觉醒威胁'],
+ ['gearSurvey','考察','揭幕后终局前可做，对口属性更省时'],
  ['gearPost','协作','为终局检定加骰、供线索或零成功免扣理智'],
  ['gearShield','支援','终局布防或抵御冲击，可与同城协作并行'],
  ['gearGate','异界之门','未封的门会消耗末日刻度'],
@@ -15,7 +15,7 @@ const guide=[
 const button=(id,text,attr='')=>'<button data-ui="'+id+'" '+attr+'>'+text+'</button>'
 const toggle=(id,state)=>button(id,state?'开':'关','class="toggle" aria-label="'+({auto:'余暇自动抵扣',fullscreen:'全屏显示',sound:'总静音'})[id]+'" aria-pressed="'+!!state+'"')
 export function gameMenu({tab,online,muted,full,auto,track,levels,sample,role,city,portrait,when,difficulty}){
- const tabs=['本局','声音','手册'].map((title,i)=>button('menuTab',title,'data-index="'+i+'" aria-pressed="'+(tab===i)+'"')).join('')
+ const tabs=['本局','声音','手册'].map((title,i)=>button('menuTab','<span class="tabNum" aria-hidden="true">'+['Ⅰ','Ⅱ','Ⅲ'][i]+'</span>'+title,'data-index="'+i+'" aria-pressed="'+(tab===i)+'"')).join('')
  const row=(name,control)=>'<div class="pref"><b>'+name+'</b>'+control+'</div>'
  const slider=(key,label)=>row(label,'<input type="range" style="--fill:'+levels[key]+'%" aria-label="'+label+'" data-level="'+key+'" min="0" max="100" value="'+levels[key]+'"><output>'+levels[key]+'</output>')
  let panel

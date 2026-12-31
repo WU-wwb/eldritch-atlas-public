@@ -29,6 +29,7 @@ import {date as stamp,durations,preview,idleFields,idleRules} from './pace'
 
 import {cards,illustration,story} from './cards'
 import {encounterProse,pickEnemyVariant,taskRetryState} from './content/variants.js'
+import {recap} from './recap.js'
 import {loadSave,writeSave,clearSave} from './save'
 import {threatRemaining,seaFinal,warded,caseLead,duties,ritualCity,ritualStatus,initialDoom,supportEvent,goal,needsCare,remaining,encounter,canSwitch,destinations} from './rules'
 
@@ -49,6 +50,7 @@ import './roll.css'
 import './menu.css'
 import './folio.css'
 import './paper.css'
+import './controls.css'
 import {gameMenu} from './menu.js'
 import {createFoley,readLevels} from './foley.js'
 import {rollSummary} from './rollSummary.js'
@@ -267,6 +269,32 @@ function dispatchRow(l){
 function logList(logs){
  return logs.slice().reverse().map(l=>'<button data-ui="record'+l.id+'" class="log '+l.kind+'">'+illustration(logArt(l))+'<span><small>'+stamp(l.at)+(cards[l.card]?'　'+cards[l.card].title:'')+'</small><br>'+esc(l.text)+'</span></button>').join('')
 }
+function telegramBook(logs){
+ let day
+ return logs.slice().reverse().map(l=>{
+   const [date,hour]=stamp(l.at).split(' 日 ')
+   const divider=date===day?'':'<h3>'+date+' 日</h3>'
+   day=date
+   const mark=l.type==='investigate'&&l.receipt?evidenceSeal(l.kind==='success'):l.kind==='danger'?'<strong>危</strong>':''
+   const title=cards[l.card]?.title
+   return divider+'<button class="telegram" data-ui="record'+l.id+'"><small>'+hour+'<br>'+esc(cities[l.city]?.name||'')+'</small><span>'+
+     (title?'<b>'+esc(title)+'</b>':'')+esc(l.text)+'</span>'+mark+'</button>'
+ }).join('')
+}
+let telegramReturn
+function telegramPosition(){
+ const list=modal.querySelector('.telegrams')
+ const edge=list.getBoundingClientRect().top
+ const row=Array.from(list.querySelectorAll('.telegram')).find(el=>el.getBoundingClientRect().bottom>edge)
+ return {top:list.scrollTop,id:row?.dataset.ui,y:row?.getBoundingClientRect().top-edge,focus:modal.contains(document.activeElement)?document.activeElement.dataset.ui:null}
+}
+function restoreTelegrams(pos){
+ const list=modal.querySelector('.telegrams')
+ const row=list.querySelector('[data-ui="'+pos.id+'"]')
+ if(row)list.scrollTop+=row.getBoundingClientRect().top-list.getBoundingClientRect().top-pos.y
+ else list.scrollTop=pos.top
+ if(pos.focus)modal.querySelector('[data-ui="'+pos.focus+'"]')?.focus({preventScroll:true})
+}
 function art(){return s.arc==null?'':'<div class="art" style="background-image:url(./'+(s.arc===0&&!s.awake?'scene8':'arc'+s.arc)+'.webp)"></div>'}
 function overlay(name){
  const el=document.createElement('div')
@@ -283,8 +311,26 @@ function announce(lines){
  clearTimeout(travelTimer)
  travelTimer=setTimeout(()=>travel.hidePopover(),2800)
 }
-let hintTimer,hintTarget
-function hideHint(){hintTarget=null;clearTimeout(hintTimer);tip.hidePopover()}
+let hintTimer,hintTarget,hintAnchor
+function hideHint(){hintTarget=hintAnchor=null;clearTimeout(hintTimer);tip.hidePopover()}
+function placeHint(){
+ if(!hintAnchor)return
+ const rect=hintAnchor.getBoundingClientRect()
+ const width=tip.offsetWidth,height=tip.offsetHeight
+ const left=rect.left+(rect.width-width)/2
+ const top=rect.bottom+height+12<=innerHeight?rect.bottom+6:rect.top-height-6
+ tip.style.left=Math.max(6,Math.min(innerWidth-width-6,left))+'px'
+ tip.style.top=Math.max(6,Math.min(innerHeight-height-6,top))+'px'
+}
+function showHint(target,anchor=target){
+ hintTarget=target
+ hintAnchor=anchor
+ tip.textContent=target.dataset.tip
+ tip.showPopover()
+ placeHint()
+}
+window.addEventListener('resize',placeHint)
+document.addEventListener('wheel',hideHint,{passive:true})
 document.addEventListener('pointerover',e=>{
  const target=e.target.closest('[data-tip]')
  if(!target||target.contains(e.relatedTarget)||e.pointerType==='touch')return
@@ -292,11 +338,7 @@ document.addEventListener('pointerover',e=>{
  if(target.matches('#modal[data-page=roll] :is([data-kind=reroll],[data-kind=confirm])'))return
  hintTimer=setTimeout(()=>{
    if(!target.matches(':hover'))return
-   const rect=target.getBoundingClientRect()
-   hintTarget=target
-   tip.textContent=target.dataset.tip;tip.showPopover()
-   tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-6,rect.left+(rect.width-tip.offsetWidth)/2))+'px'
-   tip.style.top=(rect.bottom+tip.offsetHeight+10<innerHeight?rect.bottom+6:rect.top-tip.offsetHeight-6)+'px'
+   showHint(target)
  },target.ariaDisabled==='true'?140:420)
 })
 document.addEventListener('pointerout',e=>{
@@ -304,15 +346,11 @@ document.addEventListener('pointerout',e=>{
 })
 document.addEventListener('focusin',e=>{
  const pin=e.target.closest('.ea-pin')
- if(!pin||!pin.matches(':focus-visible'))return
- const foe=pin.querySelector('.foePin,.investigationPin,.fieldPin,.relayPin,.postPin')
- if(!foe)return
+ if(!e.target.matches(':focus-visible'))return
+ const target=pin?.querySelector('.foePin,.investigationPin,.fieldPin,.relayPin,.postPin,.supplyPin')||e.target.closest('[data-tip]')
+ if(!target||target.matches('#modal[data-page=roll] :is([data-kind=reroll],[data-kind=confirm])'))return
  hideHint()
- hintTarget=foe
- tip.textContent=foe.dataset.tip;tip.showPopover()
- const rect=pin.getBoundingClientRect()
- tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-6,rect.left))+'px'
- tip.style.top=Math.max(6,rect.top-tip.offsetHeight-8)+'px'
+ showHint(target,pin||target)
 })
 document.addEventListener('focusout',hideHint)
 document.addEventListener('pointerdown',hideHint)
@@ -403,9 +441,10 @@ function render(){
    else if(!screen&&!p.roll&&bulletins.length)screen='bulletin'+bulletins.shift().id
  }
  renderMap($('atlas'),s,me,selected,(city,care,relay,info)=>{sound('click');selected=city;if(info&&!p.roll)screen='district';if(relay)screen='relayInfo';if(care)screen='care';render()})
- if(hintTarget?.matches('.ea-site [data-tip]')){
-   if(!hintTarget.isConnected)hideHint()
-   else if(tip.textContent!==hintTarget.dataset.tip)tip.textContent=hintTarget.dataset.tip
+ if(hintTarget&&!hintTarget.isConnected)hideHint()
+ else if(hintTarget?.matches('.ea-site [data-tip]')&&tip.textContent!==hintTarget.dataset.tip){
+   tip.textContent=hintTarget.dataset.tip
+   placeHint()
  }
  put('bar',`<div class="brand">${seal}<div>诡秘航图<small>ELDRITCH ATLAS</small></div></div>
  <div class="clock"><div class="round">${stamp(Math.floor(s.round*80-s.time))}</div>
@@ -487,7 +526,7 @@ function die(x,j){
  const faces=['','', 'rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)']
  const turns=['','rotateY(0deg)','rotateY(-90deg)','rotateX(-90deg)','rotateX(90deg)','rotateY(90deg)','rotateY(-180deg)']
  const dots=['',[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]]
- return '<div class="cube '+(x>=5?'hit':'')+'" aria-label="'+x+' 点" style="--turn:'+turns[x]+';--lag:'+j*45+'ms">'+faces.slice(1).map((f,k)=>'<div style="transform:'+f+' translateZ(23px)">'+Array.from({length:9},(_,n)=>dots[k+1].includes(n+1)?'<b></b>':'<span></span>').join('')+'</div>').join('')+'</div>'
+ return '<div class="cube '+(x>=5?'hit':'')+'" aria-label="'+x+' 点" style="--turn:'+turns[x]+';--lag:'+j*45+'ms">'+faces.slice(1).map((f,k)=>'<div class="'+(k+1===x?'resultFace':'')+'" style="--face:'+f+' translateZ(23px)">'+Array.from({length:9},(_,n)=>dots[k+1].includes(n+1)?'<b></b>':'<span></span>').join('')+'</div>').join('')+'</div>'
 }
 function outcomePreview(a,p){
  const type=a.cmd.type
@@ -629,19 +668,26 @@ function show(view){
  modal.classList.toggle('chapter',chapter)
  if(tabbed&&s.arc!=null)journalTab=s.arc
  const art=image
- if(chapter)modal.style.setProperty('--chapter','url("'+new URL(art,document.baseURI).href+'")')
  const outcome=view.startsWith('outcome')
  const samePage=view===modal.dataset.view
+ if(modal.dataset.view==='history'&&view.startsWith('record'))telegramReturn={...telegramPosition(),focus:view}
+ else if(view!=='history'&&!view.startsWith('record'))telegramReturn=null
  if(!samePage){modal.scrollTop=0;hideHint();modal.dataset.view=view}
- modal.dataset.page=view==='betray'||outcome||view.startsWith('bulletin')||view==='relayInfo'||view==='fieldwork'?'preview':view.startsWith('record')?'record':view
+ modal.dataset.page=view==='betray'||outcome||view.startsWith('bulletin')||view==='relayInfo'||view==='ritual'||view==='recap'||view==='fieldwork'?'preview':view.startsWith('record')?'record':view
  const relaySheet=view==='relayInfo'||view==='preview'&&pending==='relay'
- modal.dataset.sheet=view.startsWith('bulletin')?'urgent':outcome?'result':view.startsWith('record')?'record':view==='betray'?'invite':view==='fieldwork'?'field':relaySheet?'relay':view==='preview'?'action':''
+ modal.dataset.sheet=view.startsWith('bulletin')?'urgent':outcome?'result':view.startsWith('record')?'record':view==='betray'?'invite':view==='fieldwork'?'field':relaySheet?'relay':view==='ritual'?'ritual':view==='recap'?'recap':view==='preview'?'action':['district','care'].includes(view)?view:''
  if(view==='title'){
    fixed=true;title='诡秘航图'
    const saved=readSave()
-   const cont=saved?btn('continue','Play','继续调查','prime')+'<small class="saveNote">'+roles[saved.role].name+' · 第 '+saved.state.round+' 轮 · 末日 '+saved.state.doom+(saved.state.awake?' · 觉醒期':'')+'</small>':''
+   const cont=saved?btn('continue','Play','继续调查','prime')+'<button class="saveNote" data-ui="recap">'+roles[saved.role].name+' · 第 '+saved.state.round+' 轮 · 末日 '+saved.state.doom+(saved.state.awake?' · 觉醒期':'')+'<b>回顾 ›</b></button>':''
    body='<div class="start">'+(netAvailable?btn('online','Users','联机大厅','prime'):'')+cont+btn('roles','Compass',saved?'新的调查':'单人练习')+'<section class="tools">'+btn('fullscreen','fullscreen',fullscreenOn?'退出全屏':'全屏游玩','only')+btn('help','BookOpen','调查手册')+btn('sound',muted?'VolumeX':'Volume2',muted?'打开声音':'关闭声音')+'</section></div>'
    body+='<div class="titleLegal"><span class="ageBadge">16+</span><button data-ui="legal">健康游戏忠告 · 适龄提示 · 隐私说明</button></div>'
+ }else if(view==='recap'){
+   const saved=readSave()
+   if(!saved)return show('title')
+   title='调查回顾'
+   body=recap(saved.state).map(line=>'<p>'+esc(line)+'</p>').join('')
+   footer=btn('dismiss','ArrowLeft','返回标题')+btn('continue','Play','继续调查','prime')
  }else if(view==='fullscreenHelp'){
    title='全屏游玩'
    body='<h3>iPhone / iPad（Safari）</h3><p>浏览器不支持网页按钮全屏。请点底部「分享」图标，选择「添加到主屏幕」，再从主屏幕的《诡秘航图》图标打开，即可无地址栏全屏游玩。</p><h3>微信 / QQ 内置浏览器</h3><p>点右上角「···」，选择「在浏览器中打开」，再按上面的方式添加到主屏幕，体验最稳定。</p><h3>Android Chrome / Edge</h3><p>在标题页点「全屏游玩」或在游戏菜单开启「全屏显示」即可自动隐藏地址栏；若仍无效，可用浏览器菜单里的「添加到主屏幕」。</p><p>添加到主屏幕后仍可正常单人游玩，进度保存在本机浏览器中。</p><div class="orders">'+btn('dismiss','Check','知道了','prime')+'</div>'
@@ -658,7 +704,7 @@ function show(view){
    const enemy=enemyInfo(s,selected)
    const warning=selected===s.threat?.city
    const eta=warning?warningTravel(s,me):''
-   body=(warning?threatNote(s):'')+(enemy?'<div class="report">'+enemy+(eta?'<br>'+eta:'')+'</div>':'')+'<p>'+[info.status,info.lead].filter(Boolean).join('　')+'</p>'+info.rows
+   body=(warning?threatNote(s):'')+(enemy?'<div class="report">'+enemy+(eta?'<br>'+eta:'')+'</div>':'')+'<p>'+[info.status,info.lead].filter(Boolean).join('<br>')+'</p>'+info.rows
    footer='<div class="orders">'+
     (s.sites[selected].wave?btn('siege','ShieldPlus','查看城防'):'')+
     (s.players.some(q=>q.city===selected&&needsCare(p,q))?btn('care','HandHeart','现场救助'):'')+
@@ -702,8 +748,8 @@ function show(view){
  }else if(view==='ritual'){
    const choices=opts.filter(a=>Object.hasOwn(duties,a.cmd.type))
    if(!choices.length){dismiss();return}
-   title=(s.arc===2?cities[p.city].name+' · '+choices[0].label:cities[p.city].name+' · 礼堂协作')+' · 第 '+((s.cycle||0)+1)+' 轮'
-   body='<p>'+(s.arc===2?{
+   title=s.arc===2?choices[0].label:'礼堂筹备'
+   body='<small class="dispatchDate">'+stamp(s.tick)+'　'+cities[p.city].name+' · 第 '+((s.cycle||0)+1)+' 轮</small><p class="prose">'+(s.arc===2?{
      london:'门里传出模仿队长的声音，铜牌上每一次敲击的间隔都分毫不差。',
      boston:'冲洗出来的底片上，每一圈测绳都叠着两道影子，重影交错处浮着暗淡刻度。',
      tokyo:'门缝里的撤退口令一次比一次清晰，街边铁柱上还留着紧绷的测绳。'
@@ -711,14 +757,14 @@ function show(view){
      mumbai:'台下的应答声正顺着地板里的黄铜管往回传，过道与包厢里坐满了陌生的听众。',
      shanghai:'货栈账房压着这批巡演箱的底单，封条上的座号与孟买礼堂暗暗相合。'
    }[p.city]||cities[p.city].name+'现场已可接入孟买礼堂的筹备。'))+'</p>'+
-     '<div class="report">免掷骰 · 每人每轮 1 次 · 已备 '+ritualStatus(s)+' · '+cities[s.targets[0]].name+' '+(s.lockUntil>s.tick?Math.ceil(s.lockUntil-s.tick)+' 小时后可再检定':'可发起检定')+'</div>'+
+     '<div class="report">免掷骰 · 每人每轮 1 次 · '+(Object.keys(s.prepared||{}).length?'已备 ':'')+ritualStatus(s)+' · '+cities[s.targets[0]].name+' '+(s.lockUntil>s.tick?Math.ceil(s.lockUntil-s.tick)+' 小时后可再检定':'可发起检定')+'</div>'+
      choices.map(a=>'<div class="duty">'+command(a)+'<span>'+a.desc+'</span></div>').join('')
  }else if(view==='fieldwork'){
    const lead=caseLead(s,me),action=opts.find(a=>a.cmd.type==='fieldwork')
    if(!action){dismiss();return}
    title=cards[lead.id].title
    body='<small class="dispatchDate">'+stamp(s.tick)+'　'+cities[p.city].name+'</small>'+illustration(lead.id)+'<p class="prose">'+lead.story+'</p>'
-   footer='<div class="testOdds">免掷骰 · '+preview(s,p,8)+' · 终局前可选<br>结果　'+esc(lead.effect)+'</div>'+btn('dismiss','Check','暂缓')+command(action,'prime')
+   footer='<div class="testOdds"><b>'+lead.stat+' '+lead.value+' · '+preview(s,p,lead.duration)+'</b>　'+lead.skills+' · 基础 8–12 小时 · 免掷骰<br>'+esc(lead.effect)+'</div>'+btn('dismiss','Check','暂缓')+command(action,'prime')
  }else if(relaySheet){
    const event=supportEvent(s,me)
    if(!event){dismiss();render();return}
@@ -763,7 +809,7 @@ function show(view){
 
    const receipt=l.type==='fieldwork'&&s.players[l.actor]?roles[s.players[l.actor].role].name+' · '+c.title:l.text
    if(l.type==='investigate'&&l.receipt){
-     if(!outcome)body+='<div class="report">'+receiptView(l)+(l.dice?.length?'<br>骰面　'+l.dice.join('　'):'')+'</div>'
+     if(!outcome)body+='<div class="report">'+receiptView(l)+(l.dice?.length?'<span class="receiptDice">骰面　'+l.dice.join('　')+'</span>':'')+'</div>'
      body+=changes(l)
    }else body+='<div class="report">'+esc(receipt)+(l.followup?'<br><strong>'+esc(l.followup)+'</strong>':'')+(l.dice?.length?'<br>'+(l.type==='fight'?'力量　':'骰面　')+l.dice.join('　'):'')+changes(l)+'</div>'
    body+=recovery(l)
@@ -791,9 +837,9 @@ function show(view){
    const icon=text.startsWith('体力 −')?'hp':text.startsWith('理智 −')?'san':''
    return '<span>'+(icon?'<img src="./'+icon+'.webp" alt="">':'')+esc(text)+'</span>'
  }).join('')
- body='<div class="rollHead'+(r.phase==='strength'?' strike':'')+'">'+illustration(r.foe?.id||r.card||r.type)+'<b>'+r.stat+'检定</b><span>'+target+'</span></div>'+
+ body='<div class="rollHead'+(r.phase==='strength'?' strike':'')+'">'+illustration(r.foe?.id||r.card||r.type)+'<b>'+r.stat+'检定</b><span>'+target+'</span><strong aria-live="polite">已得 '+n+' 颗成功</strong></div>'+
    '<div class="dice">'+r.dice.map(die).join('')+'</div>'+
-   '<div class="rollResult'+(risk?' critical':'')+'" aria-live="polite"><b>'+n+' 颗成功</b>'+lines+'</div>'+
+   '<div class="rollResult'+(risk?' critical':'')+'" aria-live="polite">'+lines+'</div>'+
    '<details class="rollDetails"><summary>检定详情　·　线索 '+p.clues+'</summary>'+prior+
    r.stat+' '+r.dice.length+' 骰 · 5 或 6 计为成功。'+esc(rule)+'<br>每次检定可花 1 条线索重掷全部失败骰一次。'+changes(r)+'</details>'
  footer=opts.filter(a=>!a.disabled&&a.cmd.type!=='aid').map(a=>command(a,a.cmd.type==='confirm'?'prime':'',
@@ -815,8 +861,8 @@ function show(view){
   '<h3>03 · 揭幕与末日</h3>'+
   '<p><b>揭幕承接</b>　调查记录收在卷宗里。若已核实本案的调查证物，第一项任务便算完成。揭幕后，按卷宗所列地点追查，五角星标出核心目标。</p>'+
   '<p><b>终局与觉醒</b>　海案终局三地可同时检定，每次通过推进 1 点；其他两案按成功骰累计，可在觉醒前获胜。末日归零直接进入终局，未完成的前置任务每项追加 2 点目标，最多 6 点，终局地点的守敌韧性不足 3 时补至 3，再结算考察'+(experimental?'与守城印':'')+'减免。标准与噩梦最多 64 小时，轻松最多 112 小时，前置未清时轻松最多 100 小时。</p>'+
-  '<p><b>终局协作与支援</b>　火漆信封标出终局协作（免掷骰，每人每轮一次）：门案在伦敦核对敲击可令东京下次闭门加 1 骰、波士顿传送底片可令收绳人获 1 条线索、东京固定测绳可令本次零成功免扣理智；教团案在孟买与上海均可任选排查铜管（孟买下次加 1 骰）、核对票根（孟买动手获 1 线索）或把守过道（本次零成功免扣理智）。盾牌标出终局支援（免掷骰）：觉醒前耗时 10 小时提前布防抵挡首波，觉醒后第 24 小时起每隔 32 小时可能受到冲击（提前 16 小时预警），耗时 8 小时可抵御本波袭击；教团案与门案提前布防最多推进 2 点、每波抵抗推进 1 点（累计最多 2 点，最后 1 点须在主场完成），海案支援仅挡波次。终局时伦敦与上海可能同时出现盾牌支援与火漆信封协作，两者独立并行、互不冲突。</p>'+
-  '<h3>04 · 发现与风险</h3><p>危机前留意红色预警。清除标记处的敌人，可阻止集会开门、深潜者登岸、教团献祭或异界低语。轻松、标准、噩梦各提前 32、24、16 小时预告。海案敌情可提前出现，分批出发时以警铃倒计时为准。揭幕后、终局前可循红旗地图前去考察（基础耗时 8 小时，免掷骰），既能拦下一次敌人的行动，也能在古神醒来后帮上忙。古神醒来后，敌情预警由古神冲击取代。</p><p>觉醒前，危机中出现的新敌人按队伍人数增加韧性，3–4 人加 1，5–6 人加 2。当地已有敌人时只加 1，双人上限 3，三人以上上限 4。每颗成功骰削去敌人 1 点韧性。即使没能一举消灭敌人，队友也能接着迎战。钟盘显示距下次危机还剩多少小时。</p><h3>05 · 阵营分歧</h3><p>至少三名真人且房主允许分歧时，接受资助者可在教团案揭幕后加入教团。仅一人能转投。伦敦和上海各有一箱祭品，发车后 24 小时内，调查员可在发车地或孟买扣货。每箱限全队尝试一次。两箱送达后，先完成召唤或破坏仪式的一方获胜。</p>'+(experimental?'<h3>06 · 远征</h3><p>点装备栏打开整备。揭幕后可用功勋在商店购买或强化装备，不消耗行动时间。调查、封门和非终局任务成功时有机会发现旧印或航海罗盘，每人每局至多发现一件。远征模式下，揭幕后留意城防预警。认领防区后，赶到当地布防。危机时敌群到达，32 小时内清场可免开一座门，并保护该城至下次危机结束。</p>':'')+'<p>空格返回所在地 · Esc 菜单 · 单人阅读时暂停，联机不中断计时。</p>'
+  '<p><b>终局协作与支援</b>　火漆信封标出终局协作（免掷骰，每人每轮一次）：门案在伦敦核对敲击可令东京下次闭门加 1 骰、波士顿传送底片可令收绳人获 1 条线索、东京固定测绳可令本次零成功免扣理智；教团案在孟买与上海均可任选排查铜管（孟买下次加 1 骰）、核对票根（孟买动手获 1 线索）或把守过道（本次零成功免扣理智）。盾牌标出终局支援（免掷骰）：觉醒前耗时 10 小时提前布防抵挡首波，觉醒后第 24 小时起每隔 32 小时可能受到冲击（提前 16 小时预警），耗时 8 小时可抵御本波袭击；三案支援均只抵挡冲击，不增加终局进度。终局时伦敦与上海可能同时出现盾牌支援与火漆信封协作，两者独立并行、互不冲突。</p>'+
+  '<h3>04 · 发现与风险</h3><p>危机前留意红色预警。清除标记处的敌人，可阻止集会开门、深潜者登岸、教团献祭或异界低语。轻松、标准、噩梦各提前 32、24、16 小时预告。海案敌情可提前出现，分批出发时以警铃倒计时为准。揭幕后至终局前，红旗地图标出可选考察。两项属性取较高值，4 点及以上、3 点、2 点及以下分别耗时 8、10、12 小时，免掷骰，可抵扣余暇。考察能拦截一次对应敌情。利马考察使檀香山守敌在初入终局或觉醒时少 1 点韧性，仅生效一次。里约和鄂木斯克考察为终局首轮备妥加骰与理智保护，觉醒时主场守敌韧性减 1。古神醒来后，敌情预警由古神冲击取代。</p><p>觉醒前，危机中出现的新敌人按队伍人数增加韧性，3–4 人加 1，5–6 人加 2。当地已有敌人时只加 1，双人上限 3，三人以上上限 4。每颗成功骰削去敌人 1 点韧性。即使没能一举消灭敌人，队友也能接着迎战。钟盘显示距下次危机还剩多少小时。</p><h3>05 · 阵营分歧</h3><p>至少三名真人且房主允许分歧时，接受资助者可在教团案揭幕后加入教团。仅一人能转投。伦敦和上海各有一箱祭品，发车后 24 小时内，调查员可在发车地或孟买扣货。每箱限全队尝试一次。两箱送达后，先完成召唤或破坏仪式的一方获胜。</p>'+(experimental?'<h3>06 · 远征</h3><p>点装备栏打开整备。揭幕后可用功勋在商店购买或强化装备，不消耗行动时间。调查、封门和非终局任务成功时有机会发现旧印或航海罗盘，每人每局至多发现一件。远征模式下，揭幕后留意城防预警。认领防区后，赶到当地布防。危机时敌群到达，32 小时内清场可免开一座门，并保护该城至下次危机结束。</p>':'')+'<p>空格返回所在地 · Esc 菜单 · 单人阅读时暂停，联机不中断计时。</p>'
  }else if((view==='armory'||view==='shop')&&p.kit){
  title=view==='shop'?'功勋商店':'整备 · '+ex.modes[s.mode]
  body=armory(s,p,replacing,view==='shop')
@@ -832,7 +878,9 @@ function show(view){
  return '<div class="entry">'+itemArt(k)+'<div><b>'+items[k].name+' × '+p.items.filter(x=>x===k).length+'</b><p>'+items[k].desc+'</p><strong>'+hint+'</strong></div>'+(use&&!use.disabled?command(use,'prime'):'')+'</div>'
  }).join('')||'尚未携带物品')
  }else if(view==='history'){
- title='事件记录';body=currentAlerts(s).map(l=>dispatchRow({...l,urgent:true})).join('')+logList(s.logs)
+ title='电报簿'
+ const entries=currentAlerts(s).map(l=>dispatchRow({...l,urgent:true})).join('')+telegramBook(s.logs)
+ body='<section class="telegrams" tabindex="0">'+(entries||'<p>暂无电报</p>')+'</section>'
  }else if(view==='journal'||view==='reveal'||view==='end'){
  fixed=view==='end'
  if(fixed)title=(p.traitor?'教团':'调查')+(wonEnding?'胜利':'失败')
@@ -926,7 +974,7 @@ function show(view){
  const content=(!fixed?btn('dismiss','X','关闭','only cross'):'')+'<h2>'+title+'</h2>'+body+'<div id="error"></div>'
  let page=view==='menu'?body+'<div id="error" role="alert"></div>':content
  if(['preview','record','roll','district','roles'].includes(modal.dataset.page)){
-   const seal={urgent:'加急',record:'存档',result:'回执',invite:'密函',action:'现场',field:'可选考察',relay:'终局支援'}[modal.dataset.sheet]
+   const seal={district:'情报',urgent:'加急',record:'存档',result:'回执',invite:'密函',action:'现场',field:'可选考察',relay:'终局支援',ritual:'协作',recap:'存档'}[modal.dataset.sheet]
    const mark=seal?'<span class="sheetStamp">'+seal+'</span>':''
    page=(!fixed?btn('dismiss','X','关闭','only cross'):'')+'<h2>'+title+mark+'</h2><div class="pageBody">'+body+'<div id="error"></div></div><footer class="pageActions">'+footer+'</footer>'
  }
@@ -934,11 +982,12 @@ function show(view){
    const phase=fixed?'终章':s.awake?'末日归零':seaFinal(s)?'终局':'剧本揭幕'
    const headline=fixed?title:s.arc==null?'异常调查':seaFinal(s)&&!s.awake?'点名':arcs[s.arc].god+(s.awake?'觉醒':'')
    const tone=fixed?(wonEnding?'victory':'defeat'):s.awake?'danger':'normal'
-   const label=phase+(s.arc==null?'':'　／　'+arcs[s.arc].name)
+   const label=s.arc==null?'异常调查':arcs[s.arc].name
+   const station=tone==='danger'&&s.live&&s.targets.length?' · 主场 '+cities[s.targets[0]].name:''
    page=`<div class="panorama" data-tone="${tone}">
      ${btn('dismiss','X','关闭','only cross')}
      <div class="vista"><img src="${art}" alt=""></div>
-     <header><div class="chapterLabel">${label}</div><h2>${headline}</h2></header>
+     <header><div class="chapterLabel">${label}${station}</div><h2>${headline}<span class="sheetStamp">${phase}</span></h2></header>
      <section class="reading" tabindex="0">${body}<div id="error"></div></section>
      <footer>${footer}${btn('readMore','ChevronDown','继续阅读','only readMore')}</footer>
    </div>`
@@ -954,7 +1003,9 @@ function show(view){
    $('menuClock').textContent=stamp(s.tick)
    return
  }
+ const positionInBook=view==='history'&&(samePage&&modal.dataset.prev!==html?telegramPosition():telegramReturn)
  put('modal',html)
+ if(positionInBook){restoreTelegrams(positionInBook);telegramReturn=null}
  if(samePage&&view==='menu')modal.querySelector('.menuContent').scrollTop=offset
  if(samePage&&modal.querySelector('.pageBody'))modal.querySelector('.pageBody').scrollTop=offset
  if(tabbed){
@@ -986,7 +1037,10 @@ function show(view){
  }else if(!reading&&!tabbed)chapterSize.disconnect()
  if(view==='roll'&&castFrom!==null){
    modal.querySelectorAll('.cube').forEach((el,i)=>{
-     if(castFrom===-1||castFrom===i||Array.isArray(castFrom)&&castFrom.includes(i))el.classList.add('cast')
+     if(castFrom===-1||castFrom===i||Array.isArray(castFrom)&&castFrom.includes(i)){
+       el.classList.add('cast')
+       el.addEventListener('animationend',()=>el.classList.remove('cast'),{once:true})
+     }
    })
    castFrom=null
  }
@@ -1092,6 +1146,7 @@ document.addEventListener('click',async e=>{
  }
  if(id.startsWith('wave')){selected=id.slice(4);focusCity($('atlas'),selected);screen='siege';render();return}
  if(id==='guard'||id==='build'){submit({type:id,to:selected,item:b.dataset.wave});return}
+ if(telegramReturn&&id==='dismiss'&&screen.startsWith('record'))return show('history')
  if(folder&&id==='dismiss')return returnToList()
  if(id?.startsWith('file')){
    if(!folder){
@@ -1203,6 +1258,7 @@ document.addEventListener('click',async e=>{
 })
 modal.addEventListener('cancel',e=>{
  e.preventDefault()
+ if(telegramReturn&&screen.startsWith('record'))return show('history')
  if(folder)return returnToList()
  if(screen==='overwrite'||screen==='discard')return show(screen==='overwrite'?'roles':'menu')
  if(manualReturn)return show('menu')

@@ -1,41 +1,41 @@
 /* The painting and the controls stay in place while only the account scrolls. */
 :is(#modal,#journalBackdrop).chapter[open]{
   width:min(95vw,144dvh,1440px);max-height:95dvh;margin:auto;padding:0;
-  border:1px solid #dfbe80;border-radius:0;overflow:hidden;color:#f5e3c7;
-  background:#0c0e19;box-shadow:0 0 0 4px #10111d,0 0 0 5px #977444,0 24px 90px #000;
+  border:1px solid #dfbe80;border-radius:0;overflow:hidden;color:var(--paper-ink);
+  background:var(--wood-bg);box-shadow:0 0 0 4px #10111d,0 0 0 5px #977444,0 24px 90px #000;
 }
 :is(#modal,#journalBackdrop).chapter::backdrop{background:#020310cf;backdrop-filter:blur(6px)}
 .panorama{
-  --golden:#ebc889;--aura:#2c3253;
+  --golden:var(--paper-heading);
   display:grid;height:min(92dvh,1000px);
   grid-template-rows:min(44dvh,46vw,480px) auto minmax(0,1fr) auto;
-  background:radial-gradient(ellipse at 50% 30%,var(--aura),#10111e 70%);
+  background:var(--archive-stock);
   position:relative;isolation:isolate;
 }
-.panorama[data-tone=victory]{--aura:#654521;--golden:#ffdb92}
-.panorama:is([data-tone=danger],[data-tone=defeat]){--aura:#622232;--golden:#ffae83}
+.panorama[data-tone=victory]{--golden:#295139}
+.panorama:is([data-tone=danger],[data-tone=defeat]){--golden:var(--danger-ink)}
 .panorama:after{
-  content:"";position:absolute;inset:6px;pointer-events:none;
-  border:1px solid #d9b37466;box-shadow:inset 0 0 36px #0007
+  content:"";position:absolute;inset:0;pointer-events:none;
+  border:3px double var(--wood-edge);box-shadow:inset 0 0 20px #50250444
 }
 :is(#modal,#journalBackdrop).chapter .panorama button.cross{position:absolute;right:17px;top:17px;z-index:3;box-shadow:0 0 0 4px #100e17aa,0 3px 15px #000}
 .vista{overflow:hidden;position:relative;isolation:isolate}
-.vista:before{content:"";position:absolute;inset:-24px;background:var(--chapter) center/cover;filter:blur(15px) brightness(.57);z-index:-1}
+.vista:before{content:"";position:absolute;inset:0;z-index:-1}
 .vista img{height:100%;display:block;object-fit:contain;mask-image:linear-gradient(90deg,#0008,#000 6%,#000 94%,#0008);width:min(100%,88dvh);margin:auto}
-.panorama header{text-align:center;position:relative;padding:10px 12px 6px;background:linear-gradient(transparent,#09091624);border-top:1px solid #daac6f70}
+.panorama header{text-align:center;position:relative;padding:10px 12px 6px;border-top:1px solid var(--paper-border)}
 .chapterLabel{display:flex;gap:16px;align-items:center;justify-content:center;font:600 13px "Noto Serif SC",serif;letter-spacing:3px;color:var(--golden)}
 .chapterLabel:before,.chapterLabel:after{content:"";width:min(16vw,172px);height:5px;border-block:1px solid currentColor;mask-image:linear-gradient(to left,black,transparent)}
 .chapterLabel:after{transform:scaleX(-1)}
-:is(#modal,#journalBackdrop).chapter .panorama h2{font:600 clamp(24px,4.5dvh,52px)/1.35 "Noto Serif SC",serif;letter-spacing:.18em;text-indent:.18em;color:#fff0c8;margin:5px 0 0;padding:0;text-shadow:0 2px 9px #000,0 0 25px var(--golden);border:0}
-.panorama .reading{min-height:0;overflow:auto;padding:0 max(6%,(100% - 820px)/2) 16px;scrollbar-width:thin;scrollbar-color:#c39b64 transparent;text-align:center;overscroll-behavior:contain}
-:is(#modal,#journalBackdrop).chapter .reading :is(p,small,.entry){color:#dfd4c7;line-height:1.65;margin:5px 0}
-:is(#modal,#journalBackdrop).chapter .reading .prose{font-size:clamp(16px,2.25dvh,21px);text-align:justify;line-height:1.8;color:#f7ead8}
+:is(#modal,#journalBackdrop).chapter .panorama h2{font:600 clamp(24px,4.5dvh,52px)/1.35 "Noto Serif SC",serif;letter-spacing:.18em;text-indent:.18em;color:var(--paper-ink);margin:3px 0 0;padding:0;text-shadow:none;border:0;display:flex;align-items:center;justify-content:center;gap:.5em}
+.panorama .reading{min-height:0;overflow:auto;padding:0 max(6%,(100% - 820px)/2) 16px;scrollbar-width:thin;scrollbar-color:var(--paper-scroll-thumb) transparent;text-align:center;overscroll-behavior:contain}
+:is(#modal,#journalBackdrop).chapter .reading :is(p,small,.entry){color:var(--paper-ink-muted);line-height:1.65;margin:5px 0}
+:is(#modal,#journalBackdrop).chapter .reading .prose{font-size:clamp(16px,2.25dvh,21px);text-align:justify;line-height:1.8;color:var(--paper-ink)}
 :is(#modal,#journalBackdrop).chapter .reading h3{color:var(--golden);margin:8px auto;font:600 18px "Noto Serif SC",serif;letter-spacing:.1em}
-:is(#modal,#journalBackdrop).chapter .reading .report{color:#ffe4bc;border:1px solid #c69d5a55;border-inline:0;background:#08091352;padding:7px;margin:6px 0;font-weight:400}
+:is(#modal,#journalBackdrop).chapter .reading .report{color:var(--paper-heading);border:0;border-bottom:1px solid var(--paper-rule);background:none;padding:3px 0 6px;margin:3px 0;font-weight:600}
 :is(#modal,#journalBackdrop).chapter .reading summary{cursor:pointer;color:var(--golden);padding:10px}
 :is(#modal,#journalBackdrop).chapter .reading .entry{text-align:left}
-.panorama footer{display:flex;justify-content:center;gap:14px;align-items:center;padding:12px 12px 18px;border-top:1px solid #dabc7944;background:#08091159}
-:is(#modal,#journalBackdrop).chapter .panorama button:not(.tool){border:solid transparent;border-width:5px 24px;border-image:var(--tile,url('../public/plate1.webp')) 8 94 fill stretch;background:transparent;padding:5px 10px;min-height:42px;margin:3px;letter-spacing:.12em}
+.panorama footer{display:flex;justify-content:center;gap:14px;align-items:center;padding:12px 12px 18px;border-top:3px double var(--paper-rule);color:var(--paper-ink)}
+:is(#modal,#journalBackdrop).chapter .panorama footer button:not(.tool){border:solid transparent;border-width:5px 24px;border-image:var(--tile,url('../public/plate1.webp')) 8 94 fill stretch;background:transparent;padding:5px 10px;min-height:42px;margin:3px;letter-spacing:.12em}
 @media(max-height:620px){
  .panorama{grid-template-rows:32dvh auto minmax(0,1fr) auto}
  .panorama header,.panorama footer{padding-block:5px 9px}
@@ -74,10 +74,10 @@ body:has(#journalBackdrop) #modal[data-page=record]::backdrop{background:#060811
 :is(#modal,#journalBackdrop).chapter .reading .evidenceRows>*{
  width:100%;display:grid;grid-template-columns:5em minmax(0,1fr) auto;align-items:center;
  gap:8px;text-align:left;margin:0;padding:8px;min-height:42px;border:0;border-bottom:1px solid #ae895852;
- color:#ebdfc9;background:#151725!important;border-image:none!important;font-size:15px;letter-spacing:0
+ color:var(--paper-ink);background:none;border-image:none;font-size:15px;letter-spacing:0
 }
-#modal.chapter .reading .evidenceRows button:is(:hover,:focus-visible){background:#4e3927!important}
-:is(#modal,#journalBackdrop).chapter .evidenceRows small{grid-column:2/-1;color:#d6c8ad}
+#modal.chapter .reading .evidenceRows button:is(:hover,:focus-visible){background:var(--paper-control)}
+:is(#modal,#journalBackdrop).chapter .evidenceRows small{grid-column:2/-1;color:var(--paper-ink-muted)}
 #modal.chapter .reading .files span{max-width:32vw;white-space:normal}
 @media(max-height:500px){
  :is(#modal,#journalBackdrop)[data-page=reveal] .panorama{grid-template-rows:16dvh auto minmax(0,1fr) auto}
@@ -95,14 +95,11 @@ body:has(#journalBackdrop[data-page=journal]) #modal[data-page=record] .pageBody
  body:has(#journalBackdrop[data-page=journal]) #modal[data-page=record] .pageBody .report{clear:both}
 }
 
-/* Ink on paper, lighter impressions on the dark archive. */
 :is(#modal,#journalBackdrop) svg.evidenceSeal{
  display:inline-block;width:52px;height:33px;vertical-align:middle;
  margin-right:7px;transform:rotate(-7deg);color:#5c564e;flex:none
 }
 :is(#modal,#journalBackdrop) svg.evidenceSeal.verified{color:#176044}
-:is(#modal,#journalBackdrop).chapter svg.evidenceSeal{color:#bebbb4}
-:is(#modal,#journalBackdrop).chapter svg.evidenceSeal.verified{color:#8ad5ae}
 @media(max-height:500px),(max-width:760px){
  :is(#modal,#journalBackdrop) svg.evidenceSeal{width:45px;height:28px;margin-right:4px}
 }

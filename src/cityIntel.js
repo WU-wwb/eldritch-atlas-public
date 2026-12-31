@@ -1,4 +1,4 @@
-import {actions} from './rules.js'
+import {actions,caseLead} from './rules.js'
 import {cities} from './data.js'
 import {preview,durations} from './pace.js'
 
@@ -13,7 +13,12 @@ export function district(s,i,id,{lead="",details=[],notices=[]}={}){
    const type=a.cmd.type,h=['rescue','relay'].includes(type)?0:durations[type]
    const left=type==='supply'?s.caches.find(c=>c.city===id)?.left:null
    if(type==='investigate'&&s.live&&a.disabled)return '<div class="intelRow"><b>调查</b><span>'+a.disabled+' · 下次危机刷新</span></div>'
-   const tag={fieldwork:'考察 · ',focus:'协作 · ',ward:'协作 · ',rally:'协作 · ',relay:'支援 · '}[type]||''
+   if(type==='fieldwork'){
+     const field=caseLead(s,i)
+     const fastest=field.fastest<field.duration?' · 队内最快基础 '+field.fastest+' 小时':''
+     return '<div class="intelRow"><b>考察 · '+field.label+'</b><span>'+field.skills+'（本人'+field.stat+' '+field.value+' · '+preview(s,p,field.duration)+fastest+'） · 免掷骰 · '+field.effect+'</span></div>'
+   }
+   const tag={focus:'协作 · ',ward:'协作 · ',rally:'协作 · ',relay:'支援 · '}[type]||''
    return '<div class="intelRow"><b>'+tag+a.label+'</b><span>'+(h?preview(s,p,h)+' · ':'')+a.desc+(left!=null?' · 剩余 '+Math.ceil(left)+' 时':'')+(a.disabled?' · '+a.disabled:'')+'</span></div>'
  }
  const rows=[...notices,...list.map(describe)]

@@ -1,12 +1,6 @@
 .duty{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
 .duty button{min-width:90px;color:var(--gold)}
 .duty span{line-height:1.6}
-@media(max-height:540px){
- dialog[data-page="ritual"],dialog[data-page="fieldwork"]{padding:12px 20px}
- dialog[data-page="ritual"] :is(h2,p,.report){margin:3px 0;padding:3px 0}
- dialog[data-page="ritual"] .duty{padding:2px 0}
- dialog[data-page="ritual"] .duty button{min-height:40px;height:40px;padding:4px;margin:2px 0}
-}
 :root{--gold:#efc17c;--ink:#081820;--line:#92764b88;--paper:#eee1c8;--fade:#abc0bc;--panel:linear-gradient(115deg,#152c32f7,#0a1a21fa);--top:72px;--bottom:148px;font:14px "PingFang SC","Microsoft Yahei",sans-serif;color:var(--paper);background:var(--ink)}
 *{box-sizing:border-box}
 body,p,h4{margin:0}body{overflow:hidden}button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}button:disabled{opacity:.44;cursor:not-allowed}button:enabled:hover{color:#ffe3a6;filter:brightness(1.21)}button:enabled:active{transform:translateY(1px)}svg{flex:none;vertical-align:middle}em,small{font-style:normal;font-size:12px;color:var(--fade)}

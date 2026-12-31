@@ -36,7 +36,7 @@
  display:flex;align-items:center;border-radius:0 .55em .55em 0;font-family:Arial,sans-serif
 }
 .atlasBadge .timerCount{min-width:2ch;text-align:center}
-.atlasBadge .timePlate small,#modal[data-page=menu] .atlasBadge .timePlate small{font:600 .8em Georgia;color:inherit;margin-left:.08em}
+.atlasBadge .timePlate small,#modal[data-page=menu] .atlasBadge .timePlate small,#modal[data-page=menu] .menuContent .atlasBadge .timePlate small{font:600 .8em Georgia;color:inherit;margin-left:.08em}
 .atlasBadge[data-warning]{--plate:#401c29}
 .atlasBadge[data-warning=soon]{--plate:#693608;--edge:#ffce65;--text:#ffea9b}
 .atlasBadge[data-warning=critical]{--plate:#99252a;--edge:#ffac78}

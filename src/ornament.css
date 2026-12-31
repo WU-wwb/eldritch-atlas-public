@@ -36,8 +36,49 @@ body button:not(:disabled):active{transform:translateY(1px)}
 #bar nav{gap:10px}
 @media(max-width:1000px){#bar .brand{display:none}#dock .choices .command{border-inline-width:7px;font-size:12px}#bar .clock{gap:6px}}
 @media(max-width:680px){#modal .grid{grid-template-columns:repeat(3,1fr)}#modal:is([data-page=online],[data-page=roles]){padding:16px}#modal .profile{gap:9px}.profile img{width:24%}#bar .clock strong{display:none}}
-:root{--binding:url('../public/binding.webp');--paper:#f1e4ca;--fade:#c3c3cf;--line:#ae8c535e;--gold:#efcb89}
-#table .frame,#table #bar,#table #dock,#modal:is([data-page=menu],[data-page=discard],[data-page=overwrite],[data-page=roles],[data-page=online],[data-page=help],[data-page=bag],[data-page=history],[data-page^=player],[data-page=roll],[data-page=betray]){
+:root{
+ --binding:url('../public/binding.webp');--paper:#f1e4ca;--fade:#c3c3cf;--line:#ae8c535e;--gold:#efcb89;
+ /* 公共暗木 / 旧铜 / 暖纸材质变量（供暂停菜单与后续 T-110～112 复用） */
+ --wood-bg:linear-gradient(180deg,#291911eb,#170e0aef),url('/folio-tab-close.webp') center/cover;
+ --wood-surface:#24160f;
+ --wood-well:#160d09;
+ --wood-edge:#a37740;
+ --wood-edge-dim:#75522c;
+ --wood-edge-bright:#d8ae6a;
+ --wood-ink:#f4e0bc;
+ --wood-ink-muted:#d7c19d;
+ --wood-gold:#f3cd86;
+ --paper-surface:#f2dfba;
+ --paper-texture:linear-gradient(180deg,#f2dfba,#f2dfbab8 22%,#f2dfbad6),url('/folio.webp') 12% center/260% 135% no-repeat;
+ --paper-ink:#382414;
+ --paper-ink-muted:#604124;
+ --paper-heading:#583116;
+ --paper-rule:#7b502944;
+ --paper-border:#b38f59;
+ --paper-control:#fff4d685;
+ --paper-control-border:#8f663c;
+ --paper-control-ink:#472a12;
+ --paper-scroll-thumb:#986944;
+ --paper-scroll-track:#e7cca1;
+ --felt-active:#27453b;
+ --felt-active-ink:#fff3d3;
+ --felt-active-rim:#b89e69;
+ --felt-track:#265549;
+ --felt-track-rest:#b79869;
+ --wax-accent:#a5472e;
+ --danger-ink:#832b1d;
+ --focus-dark:#ffe09c;
+ --focus-paper:#84351e;
+}
+/* 海图木框沿用原有边框占位，保留安全区与地图坐标。 */
+#table .frame,#table #bar,#table #dock{
+ background:var(--wood-bg);color:var(--wood-ink);
+ border:solid transparent;border-width:16px 18px;border-radius:0;
+ border-image:url('/chapter-cover.webp') 146 / clamp(9px,1.7dvh,16px);
+ outline:1px solid var(--wood-edge);outline-offset:-1px;
+ box-shadow:inset 0 0 18px #0b050294,0 4px 12px #07030180
+}
+#modal:is([data-page=discard],[data-page=overwrite],[data-page=roles],[data-page=online],[data-page=help],[data-page=bag],[data-page=history],[data-page^=player],[data-page=roll],[data-page=betray]){
  background:#101326;border:solid transparent;border-width:16px 18px;border-image:var(--binding) 116 146 fill stretch;box-shadow:0 5px 18px #01041288;color:var(--paper);border-radius:0}
 #table .frame{padding:0 0 3px}
 #table #bar,#table #dock{border-width:10px 18px;padding:0 12px}
@@ -46,13 +87,18 @@ body button:not(:disabled):active{transform:translateY(1px)}
 #modal:not([data-page=title]) .inner{position:relative}
 #modal .inner h2{padding-right:44px}
 #modal .inner .cross{top:-4px;right:0;margin:0}
-#modal .profile,#modal .grid button:not(.chosen),#modal input,#table .slot{background:#101224cc}
+#modal .profile,#modal .grid button:not(.chosen),#modal input{background:#101224cc}
 #modal .profile p,#modal p{color:#dad6d0}
 #table .ea-pin[hidden],#table .ea-pawn[hidden]{display:none}
 #table .ea-zoom,.tools{display:flex;align-items:center;justify-content:center;gap:10px;background:none;border:0;box-shadow:none}
 .glyph{width:19px;height:19px;filter:drop-shadow(0 1px 1px #05040b)}
 #table button.tool,#modal .inner button.tool,#table .ea-zoom button{
  width:40px;height:40px;min-width:40px;min-height:40px;padding:0;display:inline-grid;place-items:center;border:1px solid #d2ad66;border-radius:50%;background:radial-gradient(ellipse at top,#3d4057,#121524 69%);box-shadow:inset 0 0 0 2px #111321,inset 0 0 0 3px #836536,0 2px 5px #03051188;color:#f2d396}
+#table button.tool,#table .ea-zoom button{
+ color:var(--wood-gold);border-color:var(--wood-edge-bright);
+ background:radial-gradient(ellipse at top,#6a4325,var(--wood-surface) 75%);
+ box-shadow:inset 0 0 0 2px var(--wood-well),inset 0 0 0 3px var(--wood-edge),0 2px 5px #0b05029c
+}
 #table h4 button.tool{width:30px;height:30px;min-width:30px;min-height:30px}
 #table h4 button.tool+button{margin-left:0}
 #table h4 .glyph{width:15px;height:15px}

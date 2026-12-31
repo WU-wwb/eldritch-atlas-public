@@ -1,38 +1,63 @@
 #modal[data-page=roll][open]{
  height:fit-content;max-height:94dvh;text-align:center;
- --roll-gold:#f2d393;
+ padding:clamp(16px,3dvh,24px) clamp(20px,3.8vw,30px);
+ background:var(--wood-bg);
+ border:2px solid var(--wood-edge);border-radius:2px;
+ border-image:var(--archive-cover);
+ border-image-width:clamp(38px,6vw,70px);
+ color:var(--wood-ink);
+ box-shadow:0 18px 48px #090401dd;
+ scrollbar-color:var(--wood-edge) var(--wood-surface)
 }
-#modal[data-page=roll] .inner{height:auto;max-height:calc(94dvh - 90px);grid-template-rows:auto minmax(0,auto) auto}
-#modal[data-page=roll] h2{margin:0;padding:6px 0 12px}
-#modal[data-page=roll] #deadline{font-size:14px;margin-left:12px;letter-spacing:0}
-#modal[data-page=roll] .pageBody{scrollbar-gutter:auto}
+#modal[data-page=roll]::backdrop{background:#100904aa;backdrop-filter:blur(3px)}
+#modal[data-page=roll][open] .inner{display:flex;flex-direction:column;height:auto;max-height:calc(94dvh - 90px)}
+#modal[data-page=roll] .inner>:is(h2,.pageActions){flex:none}
+#modal[data-page=roll] h2{margin:0;padding:6px 0 12px;color:var(--wood-gold);text-shadow:0 2px 3px var(--wood-well);border-color:var(--wood-edge)}
+#modal[data-page=roll] #deadline{font-size:14px;margin-left:12px;letter-spacing:0;color:var(--wood-ink)}
+#modal[data-page=roll] .pageBody{
+ min-height:0;overflow:auto;
+ scrollbar-gutter:auto;scrollbar-color:var(--paper-scroll-thumb) var(--paper-scroll-track);
+ background:
+  repeating-linear-gradient(36deg,#fff5ca06 0 1px,transparent 1px 3px),
+  repeating-linear-gradient(-39deg,#1207000d 0 1px,transparent 1px 4px),
+  radial-gradient(ellipse at center,#345e4d,#173c33 72%,#102b23);
+ color:#f7ebce;border:1px solid var(--wood-edge);
+ box-shadow:inset 0 3px 18px #090803bf;
+}
 #modal[data-page=roll] .rollHead,
 #modal[data-page=roll] .rollResult{
  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
- gap:5px 18px;font-size:18px;line-height:1.45;color:#f0e1cd
+ gap:5px 18px;font-size:18px;line-height:1.45;color:#fff1cf
 }
+#modal[data-page=roll] .rollHead{padding:8px;border-bottom:1px solid #eed39547}
+#modal[data-page=roll] .rollHead strong{color:#ffda84;font-variant-numeric:tabular-nums}
+#modal[data-page=roll] .rollResult:empty{display:none}
 #modal[data-page=roll] .rollHead .scene{
  width:78px;height:50px;object-fit:cover;border:1px solid #ba9659;margin:0;box-shadow:0 0 0 2px #261d17;
 }
 #modal[data-page=roll] .pageBody .dice{
- margin:16px auto;padding:26px 0;gap:18px;perspective:none;
- background:radial-gradient(ellipse,#302d3c,#090b19);border-block:3px double #9d7d4a
+ margin:0 auto;padding:32px 8px;gap:18px;perspective:none;
+ background:none;border:0;box-shadow:none
 }
 #modal[data-page=roll] .cube.hit>div{box-shadow:inset 0 0 0 2px #986124,0 0 13px #ffca665c}
-#modal[data-page=roll] .rollResult b{font-size:21px;color:var(--roll-gold)}
 #modal[data-page=roll] .rollResult span{display:inline-flex;align-items:center;gap:5px}
 #modal[data-page=roll] .rollResult img{width:26px;height:26px;object-fit:contain}
-#modal[data-page=roll] .rollResult.critical span{color:#ffac96}
-#modal[data-page=roll] .rollDetails{font-size:15px;color:#d9c5a1;line-height:1.6}
-#modal[data-page=roll] summary{cursor:pointer;list-style:none;padding:10px}
+#modal[data-page=roll] .rollResult.critical span{color:#ffb39e}
+#modal[data-page=roll] #error{color:var(--danger-ink);font-weight:600}
+#modal[data-page=roll] .rollDetails{font-size:15px;color:#eadcbd;line-height:1.6}
+#modal[data-page=roll] summary{cursor:pointer;list-style:none;padding:10px;color:#f6d8a4;font-weight:600;background:linear-gradient(90deg,transparent,var(--paper-rule),transparent) top/100% 1px no-repeat}
+#modal[data-page=roll] summary:hover{background-color:#fff4d61a}
+#modal[data-page=roll] summary:focus-visible{outline:2px solid var(--focus-dark);outline-offset:-3px}
 #modal[data-page=roll] summary::-webkit-details-marker{display:none}
 #modal[data-page=roll] summary::before{content:'＋ ' }
 #modal[data-page=roll] details[open] summary::before{content:'− '}
-#modal[data-page=roll] .pageActions{padding:8px 0 2px}
+#modal[data-page=roll] .pageActions{padding:8px 0 2px;border-color:var(--wood-edge)}
 @media(max-height:500px){
- #modal[data-page=roll] .inner{max-height:calc(94dvh - 54px)}
+ #modal[data-page=roll][open]{padding:12px 18px 10px;border-image-width:clamp(32px,5vw,46px)}
+ #modal[data-page=roll][open] .inner{max-height:calc(94dvh - 54px)}
+ #modal[data-page=roll] .rollHead{padding:3px;gap:3px 12px}
  #modal[data-page=roll] .rollHead .scene{height:34px;width:54px}
- #modal[data-page=roll] .pageBody .dice{gap:11px;padding:13px 0;margin:8px auto}
+ #modal[data-page=roll] .pageBody .dice{gap:11px;padding:12px 0;margin:0 auto}
  #modal[data-page=roll] :is(.rollHead,.rollResult,.rollResult b){font-size:16px}
  #modal[data-page=roll] summary{padding:5px}
 }
@@ -48,8 +73,12 @@
  #modal[data-page=roll] .pageActions{padding:4px 0 0;min-height:52px}
  #modal[data-page=roll] .pageBody{padding:3px 0}
 }
+/* 静止时只绘制实际点数，避免 WebKit 在滚动容器中裁掉立方体正面。 */
+#modal[data-page=roll] .cube{transform:none;transform-style:flat}
+#modal[data-page=roll] .cube>div:not(.resultFace){display:none}
 @media(prefers-reduced-motion:no-preference){
- #modal[data-page=roll] .cube.cast{animation-name:trayRoll;animation-duration:.57s}
+ #modal[data-page=roll] .cube.cast{animation-name:trayRoll;animation-duration:.57s;transform-style:preserve-3d}
+ #modal[data-page=roll] .cube.cast>div{display:grid;transform:var(--face)}
 }
 @keyframes trayRoll{
  0%{transform:translate(-6px,-6px) scale(.76) rotateX(545deg) rotateY(420deg) var(--turn)}

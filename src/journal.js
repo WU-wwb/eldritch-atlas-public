@@ -40,19 +40,20 @@ function caseNote(s,final,rival){
 function fieldworkFact(s,lead){
  if(!lead||(!lead.open&&!s.fieldwork))return ''
  const prefix=cities[lead.city].name+'考察 · '
- if(!s.fieldwork)return prefix+'尚未完成（'+lead.label+'，终局前可选）'
+ if(!s.fieldwork)return prefix+'尚未完成（'+lead.label+' · '+lead.skills+' · 本人'+lead.stat+' '+lead.value+'，基础 '+lead.duration+' 小时）'
+ const details=[]
+ if(s.guardSpent)details.push(['已拦截增援','已化解献祭','已截断串线'][s.arc])
+ else if(!s.awake)details.push(['待拦截增援','待化解献祭','待截断串线'][s.arc])
  if(s.arc===0){
-   return s.awake
-     ?prefix+'已完成（檀香山觉醒守敌韧性已 −1'+(s.guardSpent?'，曾截断 1 批增援':'')+'）'
-     :prefix+'已完成（'+(s.guardSpent?'已截断 1 批增援':'待拦 1 批增援')+'，觉醒时守敌韧性 −1）'
+   if(s.fieldApplied||s.fieldSpent)details.push('檀香山守敌韧性已 −1')
+   else if(!s.awake)details.push((isFinal(s)?'觉醒时':'终局或觉醒时')+'檀香山守敌韧性 −1')
+ }else{
+   if(s.fieldApplied)details.push('首轮已预置'+(s.arc===1?'铜管与过道':'敲击与测绳'))
+   else if(!isFinal(s))details.push('终局首轮加骰与理智保护')
+   if(!s.awake)details.push('觉醒守敌韧性 −1')
+   else if(s.fieldSpent)details.push('曾抵挡冲击')
  }
- const label=s.arc===1?['献祭','祭品']:['串线','低语']
- const verb=s.arc===1?'化解':'截断'
- const guardText=s.guardSpent?'已'+verb+' 1 次'+label[0]:'待'+verb+' 1 次'+label[0]
- if(s.guardSpent&&s.fieldSpent)return prefix+'已完成（'+guardText+'与觉醒首波漏防'+label[1]+'）'
- if(s.guardSpent)return prefix+'已完成（'+guardText+'，待挡觉醒首波漏防'+label[1]+'）'
- if(s.fieldSpent)return prefix+'已完成（已'+(s.arc===1?'化解':'挡下')+'觉醒首波漏防'+label[1]+'）'
- return prefix+'已完成（'+(s.awake?'待挡觉醒首波漏防'+label[1]:'待'+verb+' 1 次'+label[0]+'，并挡觉醒首波漏防'+label[1])+'）'
+ return prefix+'已完成'+(details.length?'（'+details.join('，')+'）':'')
 }
 
 export function caseSummary(s,i){

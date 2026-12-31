@@ -1,9 +1,10 @@
+import {durationFor} from './pace.js'
 import {cards} from './cards.js'
 import {badge,timerText,warningLevel} from './badges.js'
 import {enemyInfo} from './enemies.js'
 import {corridor} from './content/routes.js'
 import {crisisWeather} from './presentation.js'
-import {mapInvestigation,threatRemaining,postStatus,caseLead,supportEvent,remaining,needsCare,destinations,path} from './rules.js'
+import {mapInvestigation,threatRemaining,availableDuties,isFinal,caseLead,supportEvent,remaining,needsCare,destinations,path} from './rules.js'
 import {symbol} from './icons.js'
 import topology from 'world-atlas/countries-110m.json'
 import { feature, mesh } from 'topojson-client'
@@ -419,8 +420,8 @@ function init(container) {
       const goal=goals.includes(id)
       const event=support?.city===id?support:null
       const field=lead?.open&&lead.city===id?lead:null
-      const post=!s.players[me].traitor&&postStatus(s,id)
-      const target=goal&&!field&&!event&&(!post||s.targets.includes(id))
+      const posts=availableDuties(s,me,id)
+      const target=goal&&!field&&!event&&(s.arc!==2||!isFinal(s)||s.targets.includes(id))
       const className='ea-pin'+(selected===id?' is-picked':'')+(view.city===id?' is-here':'')+(danger?' is-hot':'')+(target?' is-goal'+(s.awake?' awakened':''):'')
 
       const supply=s.live&&s.caches.find(c=>c.city===id)
@@ -429,16 +430,13 @@ function init(container) {
       const care=hurt.length?'<span class="carePin urgent" data-tip="待救助 '+hurt.length+'">'+badge('gearCare',hurt.length)+'</span>':''
       const star=target?'<span class="starPin" data-tip="核心目标">'+badge('target')+'</span>':''
       const eventTip=event?'支援 · '+event.label+' · '+event.effect:''
-      const fieldTip=field?'考察 · '+field.label+' · 基础 8 小时，终局前可做':''
-      const postTip=!post?'':s.arc===2
-        ?'协作 · '+post+(postEffects[id]?' · '+postEffects[id]:'')
-        :post.includes('✓')
-          ?'协作 · '+post
-          :'协作 · '+post.split('、').map(name=>name+(cultDutyEffects[name]?'（'+cultDutyEffects[name]+'）':'')).join('、')
+      const fieldTip=field?'考察 · '+field.label+' · '+field.skills+'（本人 '+durationFor(s,s.players[me],field.duration)+' 小时）':''
+      const postTip=posts.length?'协作 · '+posts.map(([kind,[name,effect]])=>
+        s.arc===2?name+' · '+effect:name+'（'+cultDutyEffects[kind]+'）').join('、'):''
       const special=[
         event?'<span class="signalPin specialPin relayPin" data-tip="'+eventTip+'">'+badge('gearShield')+'</span>':'',
         field?'<span class="signalPin specialPin fieldPin" data-tip="'+fieldTip+'">'+badge('gearSurvey')+'</span>':'',
-        post?'<span class="signalPin specialPin postPin" data-tip="'+postTip+'">'+badge('gearPost')+'</span>':'',
+        postTip?'<span class="signalPin specialPin postPin" data-tip="'+postTip+'">'+badge('gearPost')+'</span>':'',
         freight?'<span class="signalPin specialPin">'+badge('gearCrate',s.shipment.left)+'</span>':''
       ].filter(Boolean)
       const warning=s.threat?.city===id?s.threat:null
@@ -448,7 +446,7 @@ function init(container) {
       const clue=mapInvestigation(s,me,id)
       const hint=clue?cards[clue.id].title+' · '+clue.skill+'检定':''
       const inquiry=hint?'<span class="signalPin investigationPin" data-tip="调查 · '+hint+'">'+badge('gearLens')+'</span>':''
-      const stat=[info,hint?'调查 · '+hint:'',postTip,warning?'预警 · '+left+' 小时后 · '+warning.effect:'',field?'考察 · '+field.label:'',eventTip,care?'待救助 '+hurt.length:'',freight?'祭品在途 · '+Math.ceil(s.shipment.left)+' 时':'',supply?'物资 · 剩余 '+Math.ceil(supply.left)+' 时':'',site.gate?'异界之门':'',site.enemy>0&&!info?'敌 '+site.enemy:'',target?'核心目标':''].filter(Boolean).join(' · ')
+      const stat=[info,hint?'调查 · '+hint:'',postTip,warning?'预警 · '+left+' 小时后 · '+warning.effect:'',fieldTip,eventTip,care?'待救助 '+hurt.length:'',freight?'祭品在途 · '+Math.ceil(s.shipment.left)+' 时':'',supply?'物资 · 剩余 '+Math.ceil(supply.left)+' 时':'',site.gate?'异界之门':'',site.enemy>0&&!info?'敌 '+site.enemy:'',target?'核心目标':''].filter(Boolean).join(' · ')
       const threat=warning?'<span class="signalPin danger threatPin omen">'+(site.gate?badge('gearGate'):'')+foeIcon+badge('gearBell',left)+'</span>':
         danger?'<span class="signalPin danger threatPin">'+(site.gate?badge('gearGate'):'') +foeIcon+'</span>':''
       const supplyBubble=supply?'<span class="signalPin supplyPin" data-tip="物资 · 剩余 '+Math.ceil(supply.left)+' 时">'+badge('gearCrate',supply.left)+'</span>':''
@@ -565,16 +563,7 @@ function init(container) {
   return view
 }
 
-const postEffects={
-  london:'东京下次 +1 骰',
-  boston:'东京收绳供 1 线索',
-  tokyo:'本次零成功免扣理智'
-}
-const cultDutyEffects={
-  排查铜管:'+1 骰',
-  把守过道:'零成功免扣理智',
-  核对票根:'供 1 线索'
-}
+const cultDutyEffects={focus:'+1 骰',ward:'零成功免扣理智',rally:'供 1 线索'}
 
 export function renderMap(container,state,meIndex,selectedCityId,onCityClick) {
   if(!views.has(container)||!container.querySelector('.ea-tokens'))views.set(container,init(container))
